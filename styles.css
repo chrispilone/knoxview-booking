@@ -1261,3 +1261,4 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .tcard .tc-n{display:block;padding:12px 10px;text-align:center;font-weight:600;font-size:15px;color:var(--headline);background:#fff;transition:background .15s,color .15s}
 .tcard.sel{border-color:var(--primary);box-shadow:none}
 .tcard.sel .tc-n{background:var(--primary);color:#fff}
+.nl-adds p.nl-more{margin:6px 0 4px;font:400 12.5px var(--bf);text-transform:none;letter-spacing:0;color:var(--slate)}

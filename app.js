@@ -495,21 +495,18 @@ NL.parts = {
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.PHOTO, NL.DRONE, NL.ZIL],
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.PHOTO, NL.DRONE],
 };
-// Add-ons shown inside each package's card once it's picked (only what that package doesn't already have)
-NL.adds = {
-  '271ce816-6215-4ead-b063-d4ae920276bc': [...NL.EXTRAS, NL.TWI], // Twilight Photos last
-  '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.UP, NL.ZIL, NL.MAT, NL.TWI, ...NL.EXTRAS],
-  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.SMR, NL.AFR, NL.TWI, ...NL.EXTRAS],
-  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.SMR, NL.AFR, NL.ZIL, NL.MAT, NL.TWI, ...NL.EXTRAS],
-};
+// Add-ons shown inside each package's card once it's picked: only the package extras (Dec 5).
+// Twilight Photos, tours and reels are in the À La Carte card below.
+NL.adds = Object.fromEntries(NL.order.map(id => [id, NL.EXTRAS]));
+NL.upFor = ['5d0329ed-225f-4ccf-aed9-8307780de1b4']; // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
 NL.pkgOnly = [NL.UP, ...NL.EXTRAS];
 // One reel per order: the two reels and the upgrade exclude each other
 NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
 function nlTidy(last) {
   if (!isNL()) return;
-  const cov = covered(), adds = S.pkg ? NL.adds[S.pkg] || [] : [];
-  for (const id of [...S.items]) if (cov.has(id) || (NL.pkgOnly.includes(id) && !adds.includes(id))) S.items.delete(id);
+  const cov = covered(), ok = id => id === NL.UP ? NL.upFor.includes(S.pkg) : (NL.adds[S.pkg] || []).includes(id);
+  for (const id of [...S.items]) if (cov.has(id) || (NL.pkgOnly.includes(id) && !ok(id))) S.items.delete(id);
   const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
   NL.oneOf.forEach(x => { if (x !== keep) S.items.delete(x); });
 }
@@ -540,10 +537,10 @@ function vNL(inline) {
         <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></div>
       ${nlSizeLine() ? `<div class="nl-sz">${esc(nlSizeLine())}</div>` : ''}
       <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>
-      ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, s.id === NL.UP ? s.name : 'Add ' + s.name, true)).join('')}</div></div>` : ''}
+      ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, 'Add ' + s.name, true)).join('')}<p class="nl-more">Twilight Photos, 3D tours and reels are in À La Carte Services below.</p></div></div>` : ''}
       </div>`;
   };
-  const alc = land ? alacarte() : NL.alc.map(id => id === NL.AFR && S.pkg && (NL.adds[S.pkg] || []).includes(NL.UP) ? NL.UP : id).map(svc).filter(Boolean);
+  const alc = land ? alacarte() : NL.alc.map(id => id === NL.AFR && NL.upFor.includes(S.pkg) ? NL.UP : id).map(svc).filter(Boolean);
   return `<section class="sec nl"><h3 class="nl-g">Packages</h3><p class="nl-gd">Every package includes a Property Website and Marketing Kit.${land ? '' : ' Pick one, then add extras right inside it.'}</p>
     ${pk.map(pkgCard).join('')}
     ${alc.length ? `<h3 class="nl-g">À La Carte Services</h3><p class="nl-gd">Book any service on its own, or add it to a package.</p>
