@@ -1234,11 +1234,9 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .nl-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;text-align:left;background:none;border:0;padding:7px 0;min-height:40px;font:inherit;color:inherit;cursor:pointer}
 .nl-row:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
 .nl-row[aria-disabled="true"]{cursor:default}
-.nl-row.off{opacity:.55}
 .nl-box{width:20px;height:20px;border:1.5px solid #b3bdcb;border-radius:5px;display:grid;place-items:center;margin-top:1px;background:#fff}
 .nl-box svg{width:13px;height:13px;stroke:#fff;opacity:0}
-.nl-row[aria-pressed="true"]:not(.off) .nl-box,.nl-row.on .nl-box{background:var(--primary);border-color:var(--primary)}
-.nl-row[aria-pressed="true"]:not(.off) .nl-box svg,.nl-row.on .nl-box svg{opacity:1}
+.nl-row.on .nl-box{background:var(--primary);border-color:var(--primary)}.nl-row.on .nl-box svg{opacity:1}
 .nl-n{display:block;font-weight:600;color:var(--headline);font-size:15px}
 .nl-d{display:block;font-size:13px;color:var(--slate);margin-top:1px}
 .nl-p{text-align:right;font-weight:700;color:var(--headline);font-size:15.5px;white-space:nowrap}
@@ -1248,3 +1246,18 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .nl-adds{margin:6px -14px -8px;padding:6px 14px;background:#f6f8fb;border-top:1px solid var(--line)}
 .nl-adds p{margin:4px 0 2px;font:600 11.5px var(--bf);text-transform:uppercase;letter-spacing:.08em;color:var(--slate)}
 .nl-adds .nl-row,.nl-list .nl-row{border-top:1px solid #e9edf2}.nl-adds p+.nl-row,.nl-list .nl-row:first-child{border-top:0}
+/* Dec 5: whole package card is one tap target; other packages dim once one is picked */
+.nl-hit{cursor:pointer;display:block}
+.nl-hit:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.nl-blk.dim{opacity:.5}
+.nl-blk.dim:hover{opacity:.8}
+.nl-addw{padding-top:0}
+.nl-addw .nl-adds{margin-top:0}
+/* Choose your media: a small photo on top of a solid button (selected = navy) */
+.tcards{max-width:540px}
+.tcard{padding:0;border-radius:12px;overflow:hidden;align-items:stretch;gap:0;border:1.5px solid var(--line)}
+.tcard .tc-img{aspect-ratio:auto;height:64px;margin:0}
+.tcard .tc-img .tick{display:none}
+.tcard .tc-n{display:block;padding:12px 10px;text-align:center;font-weight:600;font-size:15px;color:var(--headline);background:#fff;transition:background .15s,color .15s}
+.tcard.sel{border-color:var(--primary);box-shadow:none}
+.tcard.sel .tc-n{background:var(--primary);color:#fff}

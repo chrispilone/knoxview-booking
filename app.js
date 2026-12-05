@@ -497,7 +497,7 @@ NL.parts = {
 };
 // Add-ons shown inside each package's card once it's picked (only what that package doesn't already have)
 NL.adds = {
-  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.TWI, ...NL.EXTRAS],
+  '271ce816-6215-4ead-b063-d4ae920276bc': [...NL.EXTRAS, NL.TWI], // Twilight Photos last
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.UP, NL.ZIL, NL.MAT, NL.TWI, ...NL.EXTRAS],
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.SMR, NL.AFR, NL.TWI, ...NL.EXTRAS],
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.SMR, NL.AFR, NL.ZIL, NL.MAT, NL.TWI, ...NL.EXTRAS],
@@ -520,9 +520,9 @@ function vNL(inline) {
   const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => byOrder(a.id) - byOrder(b.id) || a.sort_order - b.sort_order);
   const row = (s, label, isAdd) => {
     if (!s) return '';
-    const inc = cov.has(s.id) || (s.id === NL.SMR && S.items.has(NL.UP)), on = S.items.has(s.id);
+    const inc = cov.has(s.id) || (s.id === NL.SMR && S.items.has(NL.UP)), on = S.items.has(s.id) || inc; // included: checked, not grayed
     const d = s.id === NL.PHOTO && !land ? `${alcPhotoCount()} Photos · Basic Floor Plan included` : s.description || '';
-    return `<button type="button" class="nl-row ${on ? 'on' : ''} ${inc ? 'off' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on || inc}" ${inc ? 'aria-disabled="true"' : ''}>
+    return `<button type="button" class="nl-row ${on ? 'on' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}" ${inc ? 'aria-disabled="true"' : ''}>
       <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${esc(label || s.name)}</span>${d ? `<span class="nl-d">${esc(d)}</span>` : ''}</span>
       <span class="nl-p">${inc ? 'Included' : (isAdd ? '+' : '') + money(svcPrice(s))}</span></button>`;
   };
@@ -530,15 +530,18 @@ function vNL(inline) {
     const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.parts[p.id] || []).map(svc);
     const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
     const adds = on ? (NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id)) : [];
-    return `<div class="nl-blk ${on ? 'sel' : ''}">${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', `The ${p.name} Package`, p.badge)}
+    const dim = S.pkg && !on ? 'dim' : '';
+    return `<div class="nl-blk ${on ? 'sel' : ''} ${dim}">
+      <div class="nl-hit" role="button" tabindex="0" aria-pressed="${on}" onclick="kv.pickPkg('${p.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kv.pickPkg('${p.id}')}">
+      ${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', `The ${p.name} Package`, p.badge)}
       <div class="nl-body"><h3 class="nl-h">The ${esc(p.name)} Package</h3>
-      <button type="button" class="nl-row" onclick="kv.pickPkg('${p.id}')" aria-pressed="${on}">
+      <div class="nl-row ${on ? 'on' : ''}">
         <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">The ${esc(p.name)} Package</span></span>
-        <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></button>
+        <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></div>
       ${nlSizeLine() ? `<div class="nl-sz">${esc(nlSizeLine())}</div>` : ''}
-      <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul>
-      ${adds.length ? `<div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, s.id === NL.UP ? s.name : 'Add ' + s.name, true)).join('')}</div>` : ''}
-      </div></div>`;
+      <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>
+      ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, s.id === NL.UP ? s.name : 'Add ' + s.name, true)).join('')}</div></div>` : ''}
+      </div>`;
   };
   const alc = land ? alacarte() : NL.alc.map(id => id === NL.AFR && S.pkg && (NL.adds[S.pkg] || []).includes(NL.UP) ? NL.UP : id).map(svc).filter(Boolean);
   return `<section class="sec nl"><h3 class="nl-g">Packages</h3><p class="nl-gd">Every package includes a Property Website and Marketing Kit.${land ? '' : ' Pick one, then add extras right inside it.'}</p>
