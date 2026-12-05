@@ -98,7 +98,7 @@ const tierNow = () => {
 };
 // Photo count shown in packages (30+, 40+, 50+ by home size)
 const photoCount = () => { const z = tierNow(); return z?.kind === 'home' && z.t.photos ? z.t.photos : '30+'; };
-const incLabel = i => /^photography$/i.test(i) ? `${photoCount()} photos` : i; // Luxury's "Premium photography" shows no count
+const incLabel = i => /^photography$/i.test(i) ? `${photoCount()} Interior & Exterior Photos` : i; // Luxury's "Premium photography" shows no count
 // À la carte Photography (25+, 30+, 35+ by home size)
 const alcPhotoCount = () => { const z = tierNow(); return z?.kind === 'home' && z.t.alc_photos ? z.t.alc_photos : '25+'; };
 const covered = () => new Set(S.pkg ? svc(S.pkg)?.covers ?? [] : []);
@@ -150,9 +150,9 @@ function cleanup() {
 
 /* ================= actions ================= */
 window.kv = {
-  pickPkg(id) { if (S.pkg && S.pkg !== id) return; S.pkg = S.pkg === id ? null : id; S.pkgPrev = null; if (S.pkg && isNL()) NL.solo.forEach(x => S.items.delete(x)); if (!S.pkg && isNL()) NL.addIds().forEach(x => S.items.delete(x)); cleanup(); render(); },
+  pickPkg(id) { if (S.pkg && S.pkg !== id && !isNL()) return; S.pkg = S.pkg === id ? null : id; S.pkgPrev = null; nlTidy(); cleanup(); render(); }, // card layout: one tap swaps packages
   pkgAdd(id, preview) { if (preview) { S.pkgPrev = S.pkgPrev || new Set(); S.pkgPrev.has(id) ? S.pkgPrev.delete(id) : S.pkgPrev.add(id); return render(); } kv.toggle(id); },
-  toggle(id) { if (covered().has(id)) return; S.items.has(id) ? S.items.delete(id) : S.items.add(id); cleanup(); render(); },
+  toggle(id) { if (covered().has(id)) return; S.items.has(id) ? S.items.delete(id) : S.items.add(id); nlTidy(id); cleanup(); render(); },
   toggleAdu() { S.adu = !S.adu; resetSchedule(); render(); },
   go, pickSlot(start, label) { S.start = start; S.startLabel = label; S.checkout = null; render(); },
   moreSlots() { loadSlots(S.slots.days[S.slots.days.length - 1].date, true); },
@@ -472,53 +472,79 @@ function lbMedia(id, k) {
   else lbOpen(`<div class="lb-tour"><iframe src="${ref}" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowfullscreen title="${esc(cap)}"></iframe></div><div class="lb-cap">${esc(cap)} · drag to look around, tap the circles to move</div>`, 'tour');
 }
 document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 'Escape') lbClose(); if (ev.key === 'ArrowRight') lbStep(1); if (ev.key === 'ArrowLeft') lbStep(-1); });
-// ===== Listing Media layout (Dec 4, 2026): one scroll of photo-banner cards.
-// Default order form, listing media only (custom pages and land keep the layout below). To undo: make isNL() return false.
-// Packages (Premium first, Luxury hidden) → Add-ons once a package is picked → Premium Photography, Twilight Photography
-// and 3D Tours (hidden once a package is picked) → Social Media Reels.
-const isNL = () => !isCustom() && !isLand() && S.ptype === 'home';
+// ===== Package-card layout (Dec 5, 2026), modeled on a competitor's order form (cape cod real estate media).
+// Default order form, Listing Media and Land Media (custom pages and STR keep the layout below). To undo: make isNL() return false.
+// One compact card per package: photo collage (img/svc), name, price with the "reg." booked-separately price, size line,
+// inclusions. Picking a package opens its add-ons inside the card. Then one À La Carte Services card.
+const isNL = () => !isCustom() && (S.ptype === 'home' || isLand());
 const NL = {
-  order: ['271ce816-6215-4ead-b063-d4ae920276bc', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5'], // Premium, Media, Zillow 3D, Base
-  hide: ['94746844-85a6-4d63-afbb-f53f4169a794', '28894fd1-c689-4558-978d-2600b76c4d0c', '872d5960-4bac-4db4-ae62-717435901bca'], // Luxury, Agent Reel, Highlight Reel
-  img: { '271ce816-6215-4ead-b063-d4ae920276bc': 'premium', '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'zillow', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'base' },
-  photo: ['b3a5ad0b-4116-46e9-88cb-bb3d3edc84d9'], // Photography
-  twi: ['23ccadd2-6247-4314-8547-b7259fc395c2'], // Twilight Photos
-  tours: ['d38d658b-032e-4c65-9d42-1086804b9804', '49a33ac7-237a-4183-8084-e1fcbac94adc'], // Zillow 3D Tour, Matterport 3D Tour
-  // Premium's "Save $X" line: its parts booked one by one (Photography, Drone Photos, Zillow 3D Tour, Premium Social Media Reel)
-  saveVs: { '271ce816-6215-4ead-b063-d4ae920276bc': ['b3a5ad0b-4116-46e9-88cb-bb3d3edc84d9', '4f9fc78e-74dd-45e6-9c6a-78006ecce230', 'd38d658b-032e-4c65-9d42-1086804b9804', 'e959603e-2db5-4548-a724-a14f71487a37'] },
-  addIds: () => addonList().filter(x => !NL.hide.includes(x.id)).map(x => x.id),
+  order: ['271ce816-6215-4ead-b063-d4ae920276bc', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5'], // Premium, Media, Zillow 3D, Essentials
+  hide: ['94746844-85a6-4d63-afbb-f53f4169a794'], // Luxury (off the default form for now)
+  img: { '271ce816-6215-4ead-b063-d4ae920276bc': 'premium', '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'zillow', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'essentials' },
+  PHOTO: 'b3a5ad0b-4116-46e9-88cb-bb3d3edc84d9', DRONE: '4f9fc78e-74dd-45e6-9c6a-78006ecce230', TWI: '23ccadd2-6247-4314-8547-b7259fc395c2',
+  ZIL: 'd38d658b-032e-4c65-9d42-1086804b9804', MAT: '49a33ac7-237a-4183-8084-e1fcbac94adc',
+  SMR: 'f8a2d0b3-ca6e-435a-b64c-68947bee57e7', AFR: 'e959603e-2db5-4548-a724-a14f71487a37', UP: '27321e98-b510-4950-9589-82123b9a2dd8', // Social Media Reel, Agent Feature Reel, upgrade SMR → AFR
+  EXTRAS: ['ccbb8503-18b6-4f76-8193-5c7c056c97f0', 'd7f8797f-5243-4de0-b4d0-28d0ce3c6403', '9550aba6-e6a5-4072-8633-00b538039a4b'], // 3D Floor Plan, Community Photos, Virtual Staging (package only)
 };
-NL.solo = [...NL.photo, ...NL.twi, ...NL.tours];
-const nlBan = (img, title, badge = '') => `<div class="nl-ban" style="background-image:url('/img/svc/${img}.jpg')">${badge ? `<em>${esc(badge)}</em>` : ''}<span>${esc(title)}</span></div>`;
+// À La Carte card, in order
+NL.alc = [NL.PHOTO, NL.TWI, NL.ZIL, NL.MAT, NL.SMR, NL.AFR];
+// "reg." price = the package's parts at à la carte prices (Photography, Drone Photos, tour, reel)
+NL.parts = {
+  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR],
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.SMR],
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.PHOTO, NL.DRONE, NL.ZIL],
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.PHOTO, NL.DRONE],
+};
+// Add-ons shown inside each package's card once it's picked (only what that package doesn't already have)
+NL.adds = {
+  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.TWI, ...NL.EXTRAS],
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.UP, NL.ZIL, NL.MAT, NL.TWI, ...NL.EXTRAS],
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.SMR, NL.AFR, NL.TWI, ...NL.EXTRAS],
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.SMR, NL.AFR, NL.ZIL, NL.MAT, NL.TWI, ...NL.EXTRAS],
+};
+NL.pkgOnly = [NL.UP, ...NL.EXTRAS];
+// One reel per order: the two reels and the upgrade exclude each other
+NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
+// Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
+function nlTidy(last) {
+  if (!isNL()) return;
+  const cov = covered(), adds = S.pkg ? NL.adds[S.pkg] || [] : [];
+  for (const id of [...S.items]) if (cov.has(id) || (NL.pkgOnly.includes(id) && !adds.includes(id))) S.items.delete(id);
+  const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
+  NL.oneOf.forEach(x => { if (x !== keep) S.items.delete(x); });
+}
+const nlBan = (img, title, badge = '') => `<div class="nl-ban" style="background-image:url('/img/svc/${img}.jpg')"><b>${esc(title)}</b>${badge ? `<em>${esc(badge)}</em>` : ''}</div>`;
+const nlSizeLine = () => { const z = tierNow(); if (!z) return ''; const l = z.t.label || ''; return z.kind === 'home' ? (z.idx === 0 ? `Up to ${l.replace(/^0–/, '').replace(/ sq ft$/i, '')} Sq Ft` : l.replace(/\+ sq ft$/i, '+ Sq Ft').replace(/ sq ft$/i, ' Sq Ft')) : l.replace(/acres/i, 'Acres'); };
 function vNL(inline) {
-  const cov = covered(), byOrder = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
+  const land = isLand(), cov = covered(), byOrder = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
   const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => byOrder(a.id) - byOrder(b.id) || a.sort_order - b.sort_order);
-  const pkgCard = p => {
-    const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.saveVs[p.id] || []).map(svc);
-    const save = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price, 0) + +(tierNow()?.t?.photo_fee || 0) - pr : 0;
-    return `<div class="nl-blk ${on ? 'sel' : S.pkg ? 'dim' : ''}">${nlBan(NL.img[p.id] || 'base', `The ${p.name} Package`, p.badge)}
-      <div class="nl-body"><button type="button" class="nl-row ${on ? 'on' : ''}" onclick="kv.pickPkg('${p.id}')" aria-pressed="${on}" ${S.pkg && !on ? 'aria-disabled="true"' : ''}>
-        <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">The ${esc(p.name)} Package</span>
-        <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul>
-        ${save > 0 ? `<span class="nl-save">Save ${money(save)} vs. booking separately</span>` : ''}</span>
-        <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}</span></button></div></div>`;
-  };
-  const row = s => {
-    const inc = cov.has(s.id), on = S.items.has(s.id);
-    const d = /^photography$/i.test(s.name) ? `${alcPhotoCount()} photos · basic floor plan included` : s.description || '';
+  const row = (s, label, isAdd) => {
+    if (!s) return '';
+    const inc = cov.has(s.id) || (s.id === NL.SMR && S.items.has(NL.UP)), on = S.items.has(s.id);
+    const d = s.id === NL.PHOTO && !land ? `${alcPhotoCount()} Photos · Basic Floor Plan included` : s.description || '';
     return `<button type="button" class="nl-row ${on ? 'on' : ''} ${inc ? 'off' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on || inc}" ${inc ? 'aria-disabled="true"' : ''}>
-      <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${esc(s.name)}</span>${d ? `<span class="nl-d">${esc(d)}</span>` : ''}</span>
-      <span class="nl-p">${inc ? 'Included' : money(svcPrice(s))}</span></button>`;
+      <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${esc(label || s.name)}</span>${d ? `<span class="nl-d">${esc(d)}</span>` : ''}</span>
+      <span class="nl-p">${inc ? 'Included' : (isAdd ? '+' : '') + money(svcPrice(s))}</span></button>`;
   };
-  const card = (title, img, list, d = '') => { const l = list.filter(Boolean); return l.length ? `<div class="nl-blk">${nlBan(img, title)}<div class="nl-body">${d ? `<p class="nl-bd">${d}</p>` : ''}${l.map(row).join('')}</div></div>` : ''; };
-  const adds = S.pkg ? addonList().filter(x => !NL.hide.includes(x.id) && !cov.has(x.id)) : [];
-  return `<section class="sec nl"><h3 class="nl-g">Listing Media Packages</h3><p class="nl-gd">Every package includes a property website and marketing kit.</p>
-    ${S.pkg ? `<p class="pkg-note">${esc(svc(S.pkg).name)} selected. Tap it again to choose a different package.</p>` : ''}
+  const pkgCard = p => {
+    const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.parts[p.id] || []).map(svc);
+    const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
+    const adds = on ? (NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id)) : [];
+    return `<div class="nl-blk ${on ? 'sel' : ''}">${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', `The ${p.name} Package`, p.badge)}
+      <div class="nl-body"><h3 class="nl-h">The ${esc(p.name)} Package</h3>
+      <button type="button" class="nl-row" onclick="kv.pickPkg('${p.id}')" aria-pressed="${on}">
+        <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">The ${esc(p.name)} Package</span></span>
+        <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></button>
+      ${nlSizeLine() ? `<div class="nl-sz">${esc(nlSizeLine())}</div>` : ''}
+      <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul>
+      ${adds.length ? `<div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, s.id === NL.UP ? s.name : 'Add ' + s.name, true)).join('')}</div>` : ''}
+      </div></div>`;
+  };
+  const alc = land ? alacarte() : NL.alc.map(id => id === NL.AFR && S.pkg && (NL.adds[S.pkg] || []).includes(NL.UP) ? NL.UP : id).map(svc).filter(Boolean);
+  return `<section class="sec nl"><h3 class="nl-g">Packages</h3><p class="nl-gd">Every package includes a Property Website and Marketing Kit.${land ? '' : ' Pick one, then add extras right inside it.'}</p>
     ${pk.map(pkgCard).join('')}
-    ${adds.length ? `<h3 class="nl-g">Add-ons</h3><p class="nl-gd">Optional extras for your ${esc(svc(S.pkg).name)} package</p>${card('Add-on Services', 'addons', adds)}` : ''}
-    <h3 class="nl-g">Individual Services</h3><p class="nl-gd">${S.pkg ? 'Add a social media reel to your package.' : 'Add to a package, or book on its own. A basic floor plan is included with every photo shoot.'}</p>
-    ${S.pkg ? '' : card('Premium Photography', 'photos', NL.photo.map(svc)) + card('Twilight Photography', 'twilight', NL.twi.map(svc)) + card('3D Tours', 'tours', NL.tours.map(svc))}
-    ${card('Social Media Reels', 'reels', reelsList(), 'Vertical videos made for Instagram, Facebook and TikTok.')}</section>
+    ${alc.length ? `<h3 class="nl-g">À La Carte Services</h3><p class="nl-gd">Book any service on its own, or add it to a package.</p>
+      <div class="nl-blk">${nlBan(land ? 'land' : 'alacarte', 'À La Carte Services')}<div class="nl-body nl-list">${alc.map(s => row(s)).join('')}</div></div>` : ''}</section>
     ${inline ? '' : `<div class="nav"><button class="btn o" onclick="kv.go(0)">Back</button><button class="btn" onclick="kv.go(2)" ${inCart().size ? '' : 'disabled'}>Continue to schedule</button></div>`}`;
 }
 // Custom page price below the normal price: show the normal price crossed out
