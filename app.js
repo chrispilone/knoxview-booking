@@ -487,7 +487,7 @@ const NL = {
   EXTRAS: ['ccbb8503-18b6-4f76-8193-5c7c056c97f0', 'd7f8797f-5243-4de0-b4d0-28d0ce3c6403', '9550aba6-e6a5-4072-8633-00b538039a4b'], // 3D Floor Plan, Community Photos, Virtual Staging (package only)
 };
 // À La Carte card, in order
-NL.alc = [NL.PHOTO, NL.TWI, NL.ZIL, NL.MAT, NL.SMR, NL.AFR];
+NL.alc = [NL.PHOTO, NL.TWI, NL.ZIL, NL.SMR, NL.AFR]; // Matterport removed Dec 6
 // "reg." price = the package's parts at à la carte prices (Photography, Drone Photos, tour, reel)
 NL.parts = {
   '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR],
@@ -531,13 +531,13 @@ function vNL(inline) {
     return `<div class="nl-blk ${on ? 'sel' : ''} ${dim}">
       <div class="nl-hit" role="button" tabindex="0" aria-pressed="${on}" onclick="kv.pickPkg('${p.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kv.pickPkg('${p.id}')}">
       ${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', `The ${p.name} Package`, p.badge)}
-      <div class="nl-body"><h3 class="nl-h">The ${esc(p.name)} Package</h3>
+      <div class="nl-body">
       <div class="nl-row ${on ? 'on' : ''}">
-        <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">The ${esc(p.name)} Package</span></span>
+        <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : 'Select'}</span></span>
         <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></div>
       ${nlSizeLine() ? `<div class="nl-sz">${esc(nlSizeLine())}</div>` : ''}
       <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>
-      ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, 'Add ' + s.name, true)).join('')}<p class="nl-more">Twilight Photos, 3D tours and reels are in À La Carte Services below.</p></div></div>` : ''}
+      ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, 'Add ' + s.name, true)).join('')}<p class="nl-more">Twilight Photos, the Zillow 3D Tour and reels are in À La Carte Services below.</p></div></div>` : ''}
       </div>`;
   };
   const alc = land ? alacarte() : NL.alc.map(id => id === NL.AFR && NL.upFor.includes(S.pkg) ? NL.UP : id).map(svc).filter(Boolean);
