@@ -487,7 +487,7 @@ const NL = {
   EXTRAS: ['ccbb8503-18b6-4f76-8193-5c7c056c97f0', 'd7f8797f-5243-4de0-b4d0-28d0ce3c6403', '9550aba6-e6a5-4072-8633-00b538039a4b'], // 3D Floor Plan, Community Photos, Virtual Staging (package only)
 };
 // À La Carte card, in order
-NL.alc = [NL.PHOTO, NL.TWI, NL.ZIL, NL.SMR, NL.AFR]; // Matterport removed Dec 6
+NL.alc = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, NL.AFR, NL.TWI]; // Matterport removed Dec 6; Drone Photos added Dec 7
 // "reg." price = the package's parts at à la carte prices (Photography, Drone Photos, tour, reel)
 NL.parts = {
   '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR],
