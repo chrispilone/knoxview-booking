@@ -535,7 +535,6 @@ function vNL(inline) {
       <div class="nl-row ${on ? 'on' : ''}">
         <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : 'Select'}</span></span>
         <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></div>
-      ${nlSizeLine() ? `<div class="nl-sz">${esc(nlSizeLine())}</div>` : ''}
       <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>
       ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, 'Add ' + s.name, true)).join('')}<p class="nl-more">Twilight Photos, the Zillow 3D Tour and reels are in À La Carte Services below.</p></div></div>` : ''}
       </div>`;
