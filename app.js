@@ -491,15 +491,18 @@ NL.alc = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.TWI]; // Matterport removed Dec
 // "reg." price = the package's parts at à la carte prices (Photography, Drone Photos, tour, reel)
 NL.parts = {
   '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR],
-  '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.SMR],
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.AFR], // Media has the Premium Reel (Dec 8)
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.PHOTO, NL.DRONE, NL.ZIL],
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.PHOTO, NL.DRONE],
 };
 // Add-ons shown inside each package's card once it's picked: only the package extras (Dec 5).
 // Twilight Photos, tours and reels are in the À La Carte card below.
 NL.adds = Object.fromEntries(NL.order.map(id => [id, NL.EXTRAS]));
-NL.upFor = ['5d0329ed-225f-4ccf-aed9-8307780de1b4']; // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
-NL.pkgOnly = [NL.UP, ...NL.EXTRAS];
+// Dec 8: Social Media Reel ($195) is a package add-on for Essentials and Zillow 3D (the packages without a reel)
+['97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d'].forEach(id => { NL.adds[id] = [NL.SMR, ...NL.EXTRAS]; });
+NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
+// // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
+NL.pkgOnly = [NL.UP, NL.SMR, ...NL.EXTRAS];
 // One reel per order: the two reels and the upgrade exclude each other
 NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
