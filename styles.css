@@ -1267,3 +1267,22 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .nl-adds .nl-n{font-size:14px}
 .nl-adds .nl-d{font-size:11.5px;color:#8a97a8;margin-top:0;line-height:1.3}
 .nl-adds .nl-p{font-size:14px}
+
+/* ---- Scroll layout (Dec 8, 2026): navy section bars, photo banners with the title on the photo, split À La Carte cards.
+   To undo the look only: delete this block. ---- */
+.nl-bar{display:flex;align-items:center;gap:12px;margin:22px 0 6px;padding:11px 16px;background:var(--primary);color:#fff;border-radius:10px;font:600 13.5px var(--bf);letter-spacing:.2em;text-transform:uppercase;text-align:center}
+.nl-bar:first-child{margin-top:4px}
+.nl-bar::before,.nl-bar::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.45)}
+.nl-ban{aspect-ratio:auto;height:170px}
+.nl-ban.sm{height:120px}
+.nl-ban::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(12,20,34,.72),rgba(12,20,34,.15) 60%,rgba(12,20,34,0))}
+.nl-ban b{top:auto;bottom:12px;left:16px;right:16px;padding:0;background:none;color:#fff;text-align:left;text-transform:none;letter-spacing:0;font:600 clamp(28px,7.5vw,36px)/1.05 var(--hf);z-index:1}
+.nl-ban.sm b{font-size:clamp(24px,6.5vw,30px)}
+.nl-ban em{top:10px;bottom:auto;left:auto;right:10px;z-index:1;background:#E8D3A8;color:var(--primary)}
+.nl-save{display:block;font-size:12px;font-weight:600;color:#2F6B3F}
+.nl-inc{columns:2;column-gap:22px}.nl-inc li{break-inside:avoid}
+@media(max-width:360px){.nl-inc{columns:1}}
+.nl-exw{padding-top:0;padding-bottom:10px}
+.nl-ex{background:none;border:0;padding:4px 0 0 32px;font:600 13px var(--bf);color:var(--primary);text-decoration:underline;cursor:pointer}
+.nl-lock{margin:6px 0 4px;padding:9px 12px;background:#f3f5f8;border-radius:8px;font-size:13px;color:var(--slate)}
+.nl-row.lock{opacity:.55;cursor:default}
