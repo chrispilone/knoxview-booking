@@ -507,7 +507,9 @@ NL.adds = {
 };
 // À La Carte, split into banner cards (Dec 8). Powerful Add-Ons unlock once any package is picked.
 NL.sections = [
-  { title: 'Photo Services', img: 'photos', ids: [NL.PHOTO, NL.DRONE, NL.TWI] },
+  { title: 'Photography', img: 'photos', ids: [NL.PHOTO] }, // Dec 11: Photo Services split into Photography, Drone Photos, Twilight Photos
+  { title: 'Drone Photos', img: 'land', ids: [NL.DRONE] },
+  { title: 'Twilight Photos', img: 'twilight', ids: [NL.TWI] },
   { title: 'Video', img: 'reels', ids: [NL.AFR] },
   { title: '3D Tours', img: 'tours', ids: [NL.ZIL] },
   { title: 'Powerful Add-Ons', img: 'addons', ids: NL.EXTRAS, pkgOnly: true },
