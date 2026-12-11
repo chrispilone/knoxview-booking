@@ -101,7 +101,10 @@ const photoCount = () => { const z = tierNow(); return z?.kind === 'home' && z.t
 const incLabel = i => /^photography$/i.test(i) ? `${photoCount()} Interior & Exterior Photos` : i; // Luxury's "Premium photography" shows no count
 // À la carte Photography (25+, 30+, 35+ by home size)
 const alcPhotoCount = () => { const z = tierNow(); return z?.kind === 'home' && z.t.alc_photos ? z.t.alc_photos : '25+'; };
-const covered = () => new Set(S.pkg ? svc(S.pkg)?.covers ?? [] : []);
+// Dec 11: on the default order form nothing is blocked by the package; a service the package covers can be checked again as an extra
+// (charged in full; the server gets extras:true). pkgCovers() is still the package's own list, for the "Also in your package" note.
+const pkgCovers = () => new Set(S.pkg ? svc(S.pkg)?.covers ?? [] : []);
+const covered = () => isNL() ? new Set() : pkgCovers();
 const inCart = () => { const c = new Set(S.items); if (S.pkg) c.add(S.pkg); return c; };
 const anyOf = (list, set) => (list || []).some(x => set.has(x));
 const largeEnabled = () => homeTiers().some(o => +(o.fee || 0) > 0);
@@ -138,7 +141,7 @@ const subTotal = () => lines().reduce((a, l) => a + l.price, 0);
 // Coupon savings on this order (the server works it out again when the order is saved)
 const couponOff = () => { const c = S.cp.applied, st = subTotal(); if (!c || st < c.min_total) return 0; return Math.round(Math.min(st, c.kind === 'percent' ? st * c.value / 100 : c.value) * 100) / 100; };
 const total = () => Math.max(0, Math.round((subTotal() - couponOff()) * 100) / 100);
-const selection = () => ({ packageId: S.pkg, serviceIds: [...S.items], sqftLabel: S.addr.sqftLabel, adu: S.adu, pageId: isCustom() ? PAGE().id : null, coupon: S.cp.applied?.code || null });
+const selection = () => ({ packageId: S.pkg, serviceIds: [...S.items], extras: isNL(), sqftLabel: S.addr.sqftLabel, adu: S.adu, pageId: isCustom() ? PAGE().id : null, coupon: S.cp.applied?.code || null });
 function upsells() {
   const c = inCart(), cov = covered();
   return S.upsells.filter(u => anyOf(u.show_when_any, c) && !anyOf(u.hide_when_any, c) && !cov.has(u.service_id) && svc(u.service_id));
@@ -538,7 +541,7 @@ function vNL(inline) {
   const row = (s, label, isAdd, locked) => {
     if (!s) return '';
     const inc = cov.has(s.id) || (s.id === NL.SMR && S.items.has(NL.UP)), on = S.items.has(s.id) || inc; // included: checked, not grayed
-    const d = isAdd ? '' : s.id === NL.PHOTO && !land ? `${alcPhotoCount()} Photos · Basic Floor Plan included` : s.description || '';
+    const d = isAdd ? '' : S.pkg && pkgCovers().has(s.id) ? 'Also in your package. Check to add another.' : s.id === NL.PHOTO && !land ? `${alcPhotoCount()} Photos · Basic Floor Plan included` : s.description || '';
     return `<button type="button" class="nl-row ${on ? 'on' : ''} ${locked ? 'lock' : ''}" ${locked ? '' : `onclick="kv.toggle('${s.id}')"`} aria-pressed="${on}" ${inc || locked ? 'aria-disabled="true"' : ''}>
       <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${esc(label || s.name)}</span>${d ? `<span class="nl-d">${esc(d)}</span>` : ''}</span>
       <span class="nl-p">${inc ? 'Included' : (isAdd ? '+' : '') + money(svcPrice(s))}</span></button>`;

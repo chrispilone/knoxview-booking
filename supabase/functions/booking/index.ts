@@ -131,7 +131,7 @@ const PKG_SIZE_FEES: Record<string, number[]> = { '97876a6f-31bf-4b2e-b3c5-111d9
 // Fixed home-size fees for an à la carte service, one per home tier. Must match SVC_SIZE_FEES in app.js.
 // Matterport 3D Tour (Dec 4, 2026): $250 up to 3,500 · $300 3,500–5,000 · $350 5,000+.
 const SVC_SIZE_FEES: Record<string, number[]> = { '49a33ac7-237a-4183-8084-e1fcbac94adc': [0, 50, 100] };
-type Sel = { packageId?: string | null; serviceIds?: string[]; sqftLabel?: string; adu?: boolean };
+type Sel = { packageId?: string | null; serviceIds?: string[]; sqftLabel?: string; adu?: boolean; extras?: boolean }; // extras: charge services the package already covers (Dec 11 order form)
 function price(cat: Awaited<ReturnType<typeof loadCatalog>>, sel: Sel) {
   const byId = new Map<string, any>(cat.services.map(s => [s.id, s]));
   const pkg = sel.packageId ? byId.get(sel.packageId) : null;
@@ -142,7 +142,7 @@ function price(cat: Awaited<ReturnType<typeof loadCatalog>>, sel: Sel) {
   for (const id of [...new Set(sel.serviceIds ?? [])]) {
     const s = byId.get(id);
     if (!s || s.kind !== 'addon') throw new UserError('One of the selected services is no longer available.');
-    if (covered.has(id)) continue; // already in the package
+    if (covered.has(id) && !sel.extras) continue; // already in the package (unless the order form asks for another one)
     items.push({ id: s.id, name: s.name, kind: 'service', price: +s.price, minutes: s.duration_min });
   }
   if (!items.length) throw new UserError('Choose a package or at least one service.');
