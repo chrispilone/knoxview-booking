@@ -547,7 +547,7 @@ function vNL(inline) {
     const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.parts[p.id] || []).map(svc);
     const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
     const adds = on ? (NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id)) : [];
-    const dim = S.pkg && !on ? 'dim' : '', ex = !land && EX[p.id];
+    const dim = S.pkg && !on ? 'dim' : '', ex = false; // Dec 11: "See example" removed (was !land && EX[p.id])
     return `<div class="nl-blk ${on ? 'sel' : ''} ${dim}">
       <div class="nl-hit" role="button" tabindex="0" aria-pressed="${on}" onclick="kv.pickPkg('${p.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kv.pickPkg('${p.id}')}">
       ${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', p.name, NL.badge[p.id] || p.badge)}
@@ -561,9 +561,11 @@ function vNL(inline) {
       </div>`;
   };
   // Land keeps one À La Carte card; listing media gets the split cards (Dec 8)
+  // Dec 11: one À La Carte card again (was split into Photography / Drone / Twilight / Video / 3D Tours / Powerful Add-Ons cards).
+  // The package-only extras appear at the bottom of the card once a package or Photography is picked.
   const alcCards = land ? (() => { const a = alacarte(); return a.length ? `<div class="nl-blk">${nlBan('land', 'À La Carte Services', '', true)}<div class="nl-body nl-list">${a.map(s => row(s)).join('')}</div></div>` : ''; })()
-    : NL.sections.map(sec => { const items = sec.ids.map(svc).filter(Boolean); if (!items.length || (sec.pkgOnly && !S.pkg && !S.items.has(NL.PHOTO))) return ''; const locked = false; // Dec 11: Powerful Add-Ons hidden until a package or Photography is picked
-      return `<div class="nl-blk">${nlBan(sec.img, sec.title, '', true)}<div class="nl-body nl-list">${locked ? '<p class="nl-lock">Pick a package above to unlock these.</p>' : ''}${items.map(s => row(s, '', false, locked)).join('')}</div></div>`; }).join('');
+    : (() => { const main = [NL.PHOTO, NL.DRONE, NL.TWI, NL.ZIL, NL.AFR].map(svc).filter(Boolean), ext = S.pkg || S.items.has(NL.PHOTO) ? NL.EXTRAS.map(svc).filter(Boolean) : [];
+      return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'À La Carte Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
   return `<section class="sec nl">${nlBar('Packages')}
     ${pk.map(pkgCard).join('')}
     ${alcCards ? `${nlBar('À La Carte')}${alcCards}` : ''}</section>

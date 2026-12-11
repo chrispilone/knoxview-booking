@@ -1294,3 +1294,7 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .nl-exw{padding-top:0;padding-bottom:8px}
 .nl-ex{padding-left:18px}
 .nl-ban{height:150px}
+
+/* One À La Carte card (Dec 11) */
+.nl-list .nl-subh{margin:10px 0 2px;padding-top:8px;border-top:1px solid var(--line);font:600 11.5px var(--bf);text-transform:uppercase;letter-spacing:.08em;color:var(--slate)}
+.nl-list .nl-subh+.nl-row{border-top:0}
