@@ -480,7 +480,7 @@ document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 
 // inclusions. Picking a package opens its add-ons inside the card. Then one À La Carte Services card.
 const isNL = () => !isCustom() && (S.ptype === 'home' || isLand());
 const NL = {
-  order: ['271ce816-6215-4ead-b063-d4ae920276bc', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5'], // Premium, Media, Zillow 3D, Essentials (Dec 8 scroll layout; was Essentials first)
+  order: ['97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc'], // Essentials, Zillow 3D, Media, Signature (Dec 11; was Premium first since Dec 8)
   hide: ['94746844-85a6-4d63-afbb-f53f4169a794'], // Luxury (off the default form for now)
   img: { '271ce816-6215-4ead-b063-d4ae920276bc': 'premium', '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'zillow', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'essentials' },
   PHOTO: 'b3a5ad0b-4116-46e9-88cb-bb3d3edc84d9', DRONE: '4f9fc78e-74dd-45e6-9c6a-78006ecce230', TWI: '23ccadd2-6247-4314-8547-b7259fc395c2',
