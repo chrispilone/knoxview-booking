@@ -1292,3 +1292,9 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .nl-vid .nl-row.on .nl-rad{background:#fff;border-color:var(--primary);box-shadow:inset 0 0 0 5px var(--primary)}
 .nl-blk.dim{opacity:.45;filter:grayscale(.7)}
 .nl-blk.dim:hover{opacity:.75;filter:none}
+
+/* River City touches (Dec 10): Add-on pills, banner subtitles, nested add-ons. To undo the look: delete this block. */
+.nl-pill{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:#e8eef6;color:var(--primary);font:700 10px var(--bf);letter-spacing:.08em;text-transform:uppercase;vertical-align:2px}
+.nl-sub{margin:2px 0 4px;font-size:13px;color:var(--slate)}
+.nl-list .nl-sub+.nl-row,.nl-list .nl-lock+.nl-row{border-top:0}
+.nl-row.nest{padding-left:36px;background:#f6f8fb;margin:0 -14px;padding-right:14px;width:calc(100% + 28px)}
