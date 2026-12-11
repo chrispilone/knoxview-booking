@@ -154,6 +154,7 @@ function cleanup() {
 window.kv = {
   pickPkg(id) { if (S.pkg && S.pkg !== id && !isNL()) return; S.pkg = S.pkg === id ? null : id; S.pkgPrev = null; nlTidy(); cleanup(); render(); }, // card layout: one tap swaps packages
   pkgAdd(id, preview) { if (preview) { S.pkgPrev = S.pkgPrev || new Set(); S.pkgPrev.has(id) ? S.pkgPrev.delete(id) : S.pkgPrev.add(id); return render(); } kv.toggle(id); },
+  video(id) { [NL.SMR, NL.AFR, NL.UP].forEach(x => S.items.delete(x)); if (id) S.items.add(id); nlTidy(id); cleanup(); render(); },
   toggle(id) { if (covered().has(id)) return; S.items.has(id) ? S.items.delete(id) : S.items.add(id); nlTidy(id); cleanup(); render(); },
   toggleAdu() { S.adu = !S.adu; resetSchedule(); render(); },
   go, pickSlot(start, label) { S.start = start; S.startLabel = label; S.checkout = null; render(); },
@@ -502,8 +503,20 @@ NL.parts = {
 NL.adds = {
   '271ce816-6215-4ead-b063-d4ae920276bc': [NL.TWI], // Premium
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.ZIL, NL.TWI], // Media
-  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.SMR, NL.TWI], // Zillow 3D
-  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.SMR, NL.ZIL, NL.TWI], // Essentials
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.TWI], // Zillow 3D (reel moved to the video picker, Dec 10)
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.ZIL, NL.TWI], // Essentials (reel moved to the video picker, Dec 10)
+};
+// "Choose your video" inside packages without a reel (Dec 10, modeled on River City Stills). No video / Social Media Reel / Premium Reel.
+NL.vid = {
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.SMR, NL.AFR], // Zillow 3D
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.SMR, NL.AFR], // Essentials
+};
+// One-line tagline under each package name (Dec 10). Code only; the database descriptions are unchanged.
+NL.tag = {
+  '271ce816-6215-4ead-b063-d4ae920276bc': 'Maximum exposure: photos, video and a 3D tour',
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Photos plus a Premium Reel to market the listing',
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Photos plus a Zillow 3D Tour buyers can walk through',
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Everything you need to list it',
 };
 // À La Carte, split into banner cards (Dec 8). Powerful Add-Ons unlock once any package is picked.
 NL.sections = [
@@ -521,12 +534,28 @@ NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
 function nlTidy(last) {
   if (!isNL()) return;
-  const cov = covered(), ok = id => id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? !!S.pkg && !isLand() : (NL.adds[S.pkg] || []).includes(id);
+  const cov = covered(), ok = id => id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? !!S.pkg && !isLand() : ((NL.adds[S.pkg] || []).includes(id) || (NL.vid[S.pkg] || []).includes(id));
   for (const id of [...S.items]) if (cov.has(id) || (NL.pkgOnly.includes(id) && !ok(id))) S.items.delete(id);
   const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
   NL.oneOf.forEach(x => { if (x !== keep) S.items.delete(x); });
 }
 const nlBan = (img, title, badge = '', sm) => `<div class="nl-ban${sm ? ' sm' : ''}" style="background-image:url('/img/svc/${img}.jpg')"><b>${esc(title)}</b>${badge ? `<em>${esc(badge)}</em>` : ''}</div>`;
+// Video picker rows: one choice, "No video" clears both reels
+function nlVid(pid) {
+  const opts = [[null, 'No video', ''], ...NL.vid[pid].map(id => { const s = svc(id); return s ? [id, s.name, s.description || ''] : null; }).filter(Boolean)];
+  const cur = opts.find(([id]) => id && S.items.has(id))?.[0] || null;
+  return `<div class="nl-body nl-addw"><div class="nl-adds nl-vid" role="radiogroup" aria-label="Choose your video"><p>Choose your video</p>${opts.map(([id, n, d]) => { const on = cur === id;
+    return `<button type="button" class="nl-row ${on ? 'on' : ''}" role="radio" aria-checked="${on}" onclick="kv.video(${id ? `'${id}'` : 'null'})">
+      <span class="nl-box nl-rad"></span><span class="nl-t"><span class="nl-n">${esc(n)}</span>${d ? `<span class="nl-d">${esc(d)}</span>` : ''}</span>
+      <span class="nl-p">${id ? '+' + money(svcPrice(svc(id))) : ''}</span></button>`; }).join('')}${nlVidHint(pid, cur)}</div></div>`;
+}
+// Essentials + Premium Reel costs more than Media: offer the switch
+function nlVidHint(pid, cur) {
+  const M = '5d0329ed-225f-4ccf-aed9-8307780de1b4', e = svc(pid), m = svc(M), r = svc(NL.AFR);
+  if (pid !== '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5' || cur !== NL.AFR || !e || !m || !r) return '';
+  const save = (+e.price + sizeAdj(e) + svcPrice(r)) - (+m.price + sizeAdj(m));
+  return save > 0 ? `<p class="nl-more">The Media package includes the Premium Reel for ${money(save)} less. <button type="button" class="nl-ex" style="padding:0" onclick="kv.pickPkg('${M}')">Switch to Media</button></p>` : '';
+}
 const nlBar = t => `<h3 class="nl-bar"><span>${esc(t)}</span></h3>`;
 const nlSizeLine = () => { const z = tierNow(); if (!z) return ''; const l = z.t.label || ''; return z.kind === 'home' ? (z.idx === 0 ? `Up to ${l.replace(/^0–/, '').replace(/ sq ft$/i, '')} Sq Ft` : l.replace(/\+ sq ft$/i, '+ Sq Ft').replace(/ sq ft$/i, ' Sq Ft')) : l.replace(/acres/i, 'Acres'); };
 function vNL(inline) {
@@ -550,10 +579,11 @@ function vNL(inline) {
       ${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', p.name, NL.badge[p.id] || p.badge)}
       <div class="nl-body">
       <div class="nl-row ${on ? 'on' : ''}">
-        <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : `Select ${esc(p.name)}`}</span>${p.description ? `<span class="nl-d">${esc(p.description)}</span>` : ''}</span>
+        <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : `Select ${esc(p.name)}`}</span>${NL.tag[p.id] || p.description ? `<span class="nl-d">${esc(NL.tag[p.id] || p.description)}</span>` : ''}</span>
         <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span><span class="nl-save">Save ${money(reg - pr)}</span>` : ''}</span></div>
       <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>
       ${ex ? `<div class="nl-body nl-exw"><button type="button" class="nl-ex" onclick="kv.lbPhoto('${p.id}',0)">See an example →</button></div>` : ''}
+      ${on && NL.vid[p.id] ? nlVid(p.id) : ''}
       ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, 'Add ' + s.name, true)).join('')}</div></div>` : ''}
       </div>`;
   };

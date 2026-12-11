@@ -1286,3 +1286,9 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .nl-ex{background:none;border:0;padding:4px 0 0 32px;font:600 13px var(--bf);color:var(--primary);text-decoration:underline;cursor:pointer}
 .nl-lock{margin:6px 0 4px;padding:9px 12px;background:#f3f5f8;border-radius:8px;font-size:13px;color:var(--slate)}
 .nl-row.lock{opacity:.55;cursor:default}
+
+/* Video picker + stronger dimming (Dec 10). To undo the look: delete this block. */
+.nl-vid .nl-rad{border-radius:50%}
+.nl-vid .nl-row.on .nl-rad{background:#fff;border-color:var(--primary);box-shadow:inset 0 0 0 5px var(--primary)}
+.nl-blk.dim{opacity:.45;filter:grayscale(.7)}
+.nl-blk.dim:hover{opacity:.75;filter:none}
