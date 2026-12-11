@@ -1286,3 +1286,11 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .nl-ex{background:none;border:0;padding:4px 0 0 32px;font:600 13px var(--bf);color:var(--primary);text-decoration:underline;cursor:pointer}
 .nl-lock{margin:6px 0 4px;padding:9px 12px;background:#f3f5f8;border-radius:8px;font-size:13px;color:var(--slate)}
 .nl-row.lock{opacity:.55;cursor:default}
+
+/* Tighter package cards (Dec 11). To undo the look: delete this block. */
+.nl-blk .nl-hit .nl-body{padding:8px 14px 4px}
+.nl-hit .nl-row{padding:2px 0;min-height:0;align-items:center}
+.nl-inc{margin:2px 0 2px;padding-left:18px;font-size:13.5px;line-height:1.35}
+.nl-exw{padding-top:0;padding-bottom:8px}
+.nl-ex{padding-left:18px}
+.nl-ban{height:150px}

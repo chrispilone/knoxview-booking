@@ -499,7 +499,8 @@ NL.parts = {
 };
 // Add-ons shown inside each package's card once it's picked (Dec 8 scroll layout).
 // The package extras (3D Floor Plan, Community Photos, Virtual Staging) moved to the Powerful Add-Ons card below.
-NL.adds = {
+NL.adds = {}; // Dec 11: no add-ons inside packages. To bring them back, delete this line and the "Off" below.
+NL.addsOff = {
   '271ce816-6215-4ead-b063-d4ae920276bc': [NL.TWI], // Premium
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.ZIL, NL.TWI], // Media
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.SMR, NL.TWI], // Zillow 3D
@@ -523,7 +524,7 @@ NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
 function nlTidy(last) {
   if (!isNL()) return;
-  const cov = covered(), ok = id => id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? !!S.pkg && !isLand() : (NL.adds[S.pkg] || []).includes(id);
+  const cov = covered(), ok = id => id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? (!!S.pkg || S.items.has(NL.PHOTO)) && !isLand() : (NL.adds[S.pkg] || []).includes(id);
   for (const id of [...S.items]) if (cov.has(id) || (NL.pkgOnly.includes(id) && !ok(id))) S.items.delete(id);
   const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
   NL.oneOf.forEach(x => { if (x !== keep) S.items.delete(x); });
@@ -552,20 +553,20 @@ function vNL(inline) {
       ${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', p.name, NL.badge[p.id] || p.badge)}
       <div class="nl-body">
       <div class="nl-row ${on ? 'on' : ''}">
-        <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : `Select ${esc(p.name)}`}</span>${p.description ? `<span class="nl-d">${esc(p.description)}</span>` : ''}</span>
-        <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span><span class="nl-save">Save ${money(reg - pr)}</span>` : ''}</span></div>
+        <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : 'Select'}</span></span>
+        <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></div>
       <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>
-      ${ex ? `<div class="nl-body nl-exw"><button type="button" class="nl-ex" onclick="kv.lbPhoto('${p.id}',0)">See an example →</button></div>` : ''}
+      ${ex ? `<div class="nl-body nl-exw"><button type="button" class="nl-ex" onclick="kv.lbPhoto('${p.id}',0)">See example →</button></div>` : ''}
       ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, 'Add ' + s.name, true)).join('')}</div></div>` : ''}
       </div>`;
   };
   // Land keeps one À La Carte card; listing media gets the split cards (Dec 8)
   const alcCards = land ? (() => { const a = alacarte(); return a.length ? `<div class="nl-blk">${nlBan('land', 'À La Carte Services', '', true)}<div class="nl-body nl-list">${a.map(s => row(s)).join('')}</div></div>` : ''; })()
-    : NL.sections.map(sec => { const items = sec.ids.map(svc).filter(Boolean); if (!items.length) return ''; const locked = sec.pkgOnly && !S.pkg;
+    : NL.sections.map(sec => { const items = sec.ids.map(svc).filter(Boolean); if (!items.length || (sec.pkgOnly && !S.pkg && !S.items.has(NL.PHOTO))) return ''; const locked = false; // Dec 11: Powerful Add-Ons hidden until a package or Photography is picked
       return `<div class="nl-blk">${nlBan(sec.img, sec.title, '', true)}<div class="nl-body nl-list">${locked ? '<p class="nl-lock">Pick a package above to unlock these.</p>' : ''}${items.map(s => row(s, '', false, locked)).join('')}</div></div>`; }).join('');
-  return `<section class="sec nl">${nlBar('Packages')}<p class="nl-gd">Every package includes a Property Website and Marketing Kit.${land ? '' : ' Check one, then add extras right inside it.'}</p>
+  return `<section class="sec nl">${nlBar('Packages')}
     ${pk.map(pkgCard).join('')}
-    ${alcCards ? `${nlBar('À La Carte')}<p class="nl-gd">Book any service on its own, or add it to a package. Anything already in your package shows as Included.</p>${alcCards}` : ''}</section>
+    ${alcCards ? `${nlBar('À La Carte')}${alcCards}` : ''}</section>
     ${inline ? '' : `<div class="nav"><button class="btn o" onclick="kv.go(0)">Back</button><button class="btn" onclick="kv.go(2)" ${inCart().size ? '' : 'disabled'}>Continue to schedule</button></div>`}`;
 }
 // Custom page price below the normal price: show the normal price crossed out
