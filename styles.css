@@ -1298,3 +1298,8 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 /* One À La Carte card (Dec 11) */
 .nl-list .nl-subh{margin:10px 0 2px;padding-top:8px;border-top:1px solid var(--line);font:600 11.5px var(--bf);text-transform:uppercase;letter-spacing:.08em;color:var(--slate)}
 .nl-list .nl-subh+.nl-row{border-top:0}
+
+/* Smaller package banners, one-line inclusions (Dec 11). To undo the look: delete this block. */
+.nl-hit .nl-ban:not(.sm){height:112px}
+.nl-hit .nl-ban:not(.sm) b{font-size:clamp(24px,6.5vw,30px);bottom:9px}
+.nl-inc li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

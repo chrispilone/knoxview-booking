@@ -98,7 +98,7 @@ const tierNow = () => {
 };
 // Photo count shown in packages (30+, 40+, 50+ by home size)
 const photoCount = () => { const z = tierNow(); return z?.kind === 'home' && z.t.photos ? z.t.photos : '30+'; };
-const incLabel = i => /^photography$/i.test(i) ? `${photoCount()} Interior & Exterior Photos` : i; // Luxury's "Premium photography" shows no count
+const incLabel = i => /^photography$/i.test(i) ? `${photoCount()} Listing Photos` : i; // Luxury's "Premium photography" shows no count
 // À la carte Photography (25+, 30+, 35+ by home size)
 const alcPhotoCount = () => { const z = tierNow(); return z?.kind === 'home' && z.t.alc_photos ? z.t.alc_photos : '25+'; };
 // Dec 11: on the default order form nothing is blocked by the package; a service the package covers can be checked again as an extra
@@ -541,7 +541,7 @@ function vNL(inline) {
   const row = (s, label, isAdd, locked) => {
     if (!s) return '';
     const inc = cov.has(s.id) || (s.id === NL.SMR && S.items.has(NL.UP)), on = S.items.has(s.id) || inc; // included: checked, not grayed
-    const d = isAdd ? '' : S.pkg && pkgCovers().has(s.id) ? 'Also in your package. Check to add another.' : s.id === NL.PHOTO && !land ? `${alcPhotoCount()} Photos · Basic Floor Plan included` : s.description || '';
+    const d = isAdd ? '' : s.id === NL.PHOTO && !land ? `${alcPhotoCount()} Photos · Basic Floor Plan included` : s.description || '';
     return `<button type="button" class="nl-row ${on ? 'on' : ''} ${locked ? 'lock' : ''}" ${locked ? '' : `onclick="kv.toggle('${s.id}')"`} aria-pressed="${on}" ${inc || locked ? 'aria-disabled="true"' : ''}>
       <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${esc(label || s.name)}</span>${d ? `<span class="nl-d">${esc(d)}</span>` : ''}</span>
       <span class="nl-p">${inc ? 'Included' : (isAdd ? '+' : '') + money(svcPrice(s))}</span></button>`;
