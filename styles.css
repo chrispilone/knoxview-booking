@@ -1303,3 +1303,6 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .nl-hit .nl-ban:not(.sm){height:112px}
 .nl-hit .nl-ban:not(.sm) b{font-size:clamp(24px,6.5vw,30px);bottom:9px}
 .nl-inc li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Subtle dash before each package inclusion (Dec 11) */
+.nl-inc{list-style:none;padding-left:0}
+.nl-inc li::before{content:"–";margin-right:6px;color:var(--slate);opacity:.6}
