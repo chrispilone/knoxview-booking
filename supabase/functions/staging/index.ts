@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 // Virtual Staging (HQ → Virtual Staging). Claude reads each photo and writes the prompt; an image engine renders it.
 // HQ does all image resizing/JPEG work in the browser so this function never decodes big images (2s CPU limit).
+//   stage { photoId, promptOnly? | prompt? } -> step 1 returns Claude's prompt; step 2 renders a given prompt
 //   status                         -> keys set, engine settings, spend this month, live prompt version
 //   analyze { photoId }            -> Claude looks at the photo: room type guess + what must stay unchanged
 //   stage   { photoId, refs?, issues?, allowOver? }
@@ -104,11 +105,11 @@ ${lessons.length ? `\nThe team has corrected these guesses before; learn from th
 
 // What the team's thumbs up / down taught us: recent rated prompts (same room type first), with the reasons given.
 async function tasteMemory(room: string) {
-  const { data } = await admin.from('staging_outputs').select('prompt, rating, rating_note, notes_used, staging_photos(room_label, room_guess)')
+  const { data } = await admin.from('staging_outputs').select('prompt, rating, rating_note, rating_tags, notes_used, staging_photos(room_label, room_guess)')
     .not('rating', 'is', null).order('rated_at', { ascending: false, nullsFirst: false }).limit(60);
   const rows = (data ?? []).map((r: any) => ({ ...r, room: r.staging_photos?.room_label || r.staging_photos?.room_guess || '' }));
   const pick = (v: number) => [...rows.filter(r => r.rating === v && r.room === room), ...rows.filter(r => r.rating === v && r.room !== room)].slice(0, 5);
-  const line = (r: any) => `- ${r.room || 'Room'}${r.rating_note ? ` (team said: "${String(r.rating_note).slice(0, 200)}")` : ''}${r.notes_used ? ` [photo notes: ${String(r.notes_used).slice(0, 150)}]` : ''}\n  Prompt: ${String(r.prompt || '').replace(/\s+/g, ' ').slice(0, 450)}`;
+  const line = (r: any) => `- ${r.room || 'Room'}${r.rating_tags?.length ? ` (problems: ${r.rating_tags.join(', ')})` : ''}${r.rating_note ? ` (team said: "${String(r.rating_note).slice(0, 200)}")` : ''}${r.notes_used ? ` [photo notes: ${String(r.notes_used).slice(0, 150)}]` : ''}\n  Prompt: ${String(r.prompt || '').replace(/\s+/g, ' ').slice(0, 450)}`;
   const up = pick(1), down = pick(-1);
   if (!up.length && !down.length) return '';
   return `What the team has rated before (learn their taste from this; the reasons matter most):
@@ -126,7 +127,7 @@ What Claude saw earlier: ${JSON.stringify({ summary: a.summary, keep: a.keep, fo
 Style preset: ${preset ? `${preset.name}. ${preset.prompt}` : 'none chosen: use the default style from the standing instructions'}
 ${batch.notes ? `Notes from the team for this set: ${batch.notes}` : ''}
 ${photo.notes ? `NOTES FOR THIS PHOTO from the team (highest priority: follow them exactly, even over the preset and set notes): ${photo.notes}` : ''}
-${prev?.prompt ? `This photo was staged before with the prompt below.${prev.rating === -1 ? ' The team gave it a thumbs down' + (prev.rating_note ? `: "${prev.rating_note}"` : '') + '.' : prev.rating === 1 ? ' The team liked it' + (prev.rating_note ? `: "${prev.rating_note}"` : '') + '; keep what worked.' : ''} Revise it to carry out the photo notes above and be more specific where the last result fell short:\n${prev.prompt}` : ''}
+${prev?.prompt ? `This photo was staged before with the prompt below.${prev.rating === -1 ? ' The team gave it a thumbs down' + (prev.rating_tags?.length ? ` (${prev.rating_tags.join(', ')})` : '') + (prev.rating_note ? `: "${prev.rating_note}"` : '') + '.' : prev.rating === 1 ? ' The team liked it' + (prev.rating_note ? `: "${prev.rating_note}"` : '') + '; keep what worked.' : ''} Revise it to carry out the photo notes above and be more specific where the last result fell short:\n${prev.prompt}` : ''}
 ${await tasteMemory(photo.room_label || photo.room_guess || '')}
 ${refsInfo}
 ${issues.length ? `The last render failed review for: ${issues.join('; ')}. Write the prompt so these cannot happen again.` : ''}
@@ -207,8 +208,11 @@ async function stage(body: any, set: any, by: string) {
   const refsInfo = good.length ? `The image model will also receive ${good.length} reference image(s) after the photo. ${sameRoom ? 'Reference 1 is THIS SAME ROOM already staged from another angle: use the identical furniture in the identical positions.' : 'They show rooms already staged in this house or approved examples of this style: match their furniture, materials and colors.'} Refer to them as "the reference image(s)".` : '';
 
   const issues: string[] = Array.isArray(body.issues) ? body.issues.map(String).slice(0, 6) : [];
-  const { data: last } = await admin.from('staging_outputs').select('prompt, rating, rating_note').eq('photo_id', photo.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
-  const w = await writePrompt(photo, batch, preset, standing, refsInfo, issues, set, by, bytes, last);
+  const { data: last } = await admin.from('staging_outputs').select('prompt, rating, rating_note, rating_tags').eq('photo_id', photo.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  // HQ can run this in two steps so it can show progress: promptOnly returns Claude's prompt, then a second call renders it.
+  const given = typeof body.prompt === 'string' && body.prompt.trim() ? body.prompt.trim().slice(0, 8000) : '';
+  const w = given ? { prompt: given, cost: Math.min(1, Math.max(0, Number(body.promptCost) || 0)) } : await writePrompt(photo, batch, preset, standing, refsInfo, issues, set, by, bytes, last);
+  if (body.promptOnly) return { ok: true, prompt: w.prompt, promptCost: w.cost };
   const finalPrompt = `${w.prompt}\n\nThe first image is the photo to stage; edit it, keep its exact framing.${good.length ? ' The other images are references only.' : ''}`;
 
   let out: any;
