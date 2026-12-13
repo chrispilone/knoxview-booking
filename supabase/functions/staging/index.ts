@@ -26,10 +26,11 @@ const cors = (req: Request) => {
 const json = (req: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } });
 class Bad extends Error { constructor(m: string, public status = 400) { super(m); } }
 
-const DEF = { engine: 'google', google_model: 'gemini-3.1-flash-image-preview', google_size: '2K', openai_model: 'gpt-image-1.5', openai_quality: 'high', claude_model: 'claude-sonnet-5-5', cap_usd: 25 };
-// Published per-image prices (Nov 2026), used as estimates: Google by output size, OpenAI by quality (non-square).
+const DEF = { engine: 'google', google_model: 'gemini-3.1-flash-image-preview', google_size: '2K', openai_model: 'gpt-image-2.6-sunburst', openai_quality: 'high', claude_model: 'claude-sonnet-5-5', cap_usd: 25 };
+// Published per-image prices, used as estimates: Google by output size (Nov 2026); OpenAI GPT Image 2.6 by quality at
+// 1536x1024 ($30 / 1M output tokens, Dec 2026) plus ~$0.02 for the input photo and references.
 const GOOGLE_PRICE: Record<string, number> = { '1K': 0.08, '2K': 0.12, '4K': 0.16 };
-const OPENAI_PRICE: Record<string, number> = { low: 0.013, medium: 0.05, high: 0.20 };
+const OPENAI_PRICE: Record<string, number> = { low: 0.03, medium: 0.035, high: 0.06 };
 // Claude Sonnet: $3 / 1M input, $15 / 1M output
 const claudeCost = (u: any) => ((u?.input_tokens || 0) * 3 + (u?.output_tokens || 0) * 15) / 1e6;
 
@@ -101,7 +102,21 @@ ${lessons.length ? `\nThe team has corrected these guesses before; learn from th
   return { room_guess: room, analysis: a, cost: r.cost };
 }
 
-async function writePrompt(photo: any, batch: any, preset: any, standing: any, refsInfo: string, issues: string[], set: any, by: string, bytes: Uint8Array) {
+// What the team's thumbs up / down taught us: recent rated prompts (same room type first), with the reasons given.
+async function tasteMemory(room: string) {
+  const { data } = await admin.from('staging_outputs').select('prompt, rating, rating_note, notes_used, staging_photos(room_label, room_guess)')
+    .not('rating', 'is', null).order('rated_at', { ascending: false, nullsFirst: false }).limit(60);
+  const rows = (data ?? []).map((r: any) => ({ ...r, room: r.staging_photos?.room_label || r.staging_photos?.room_guess || '' }));
+  const pick = (v: number) => [...rows.filter(r => r.rating === v && r.room === room), ...rows.filter(r => r.rating === v && r.room !== room)].slice(0, 5);
+  const line = (r: any) => `- ${r.room || 'Room'}${r.rating_note ? ` (team said: "${String(r.rating_note).slice(0, 200)}")` : ''}${r.notes_used ? ` [photo notes: ${String(r.notes_used).slice(0, 150)}]` : ''}\n  Prompt: ${String(r.prompt || '').replace(/\s+/g, ' ').slice(0, 450)}`;
+  const up = pick(1), down = pick(-1);
+  if (!up.length && !down.length) return '';
+  return `What the team has rated before (learn their taste from this; the reasons matter most):
+${up.length ? `LIKED (thumbs up):\n${up.map(line).join('\n')}` : ''}
+${down.length ? `DISLIKED (thumbs down), avoid what made these miss:\n${down.map(line).join('\n')}` : ''}`;
+}
+
+async function writePrompt(photo: any, batch: any, preset: any, standing: any, refsInfo: string, issues: string[], set: any, by: string, bytes: Uint8Array, prev: any = null) {
   const system = standing?.body || 'Write a virtual staging prompt.';
   const a = photo.analysis || {};
   const text = `Write the staging prompt for this photo.
@@ -110,6 +125,9 @@ Room (labeled by the team): ${photo.room_label || photo.room_guess || 'unknown'}
 What Claude saw earlier: ${JSON.stringify({ summary: a.summary, keep: a.keep, focal_point: a.focal_point, clearances: a.clearances, existing_furniture: a.existing_furniture, size: a.size })}
 Style preset: ${preset ? `${preset.name}. ${preset.prompt}` : 'none chosen: use the default style from the standing instructions'}
 ${batch.notes ? `Notes from the team for this set: ${batch.notes}` : ''}
+${photo.notes ? `NOTES FOR THIS PHOTO from the team (highest priority: follow them exactly, even over the preset and set notes): ${photo.notes}` : ''}
+${prev?.prompt ? `This photo was staged before with the prompt below.${prev.rating === -1 ? ' The team gave it a thumbs down' + (prev.rating_note ? `: "${prev.rating_note}"` : '') + '.' : prev.rating === 1 ? ' The team liked it' + (prev.rating_note ? `: "${prev.rating_note}"` : '') + '; keep what worked.' : ''} Revise it to carry out the photo notes above and be more specific where the last result fell short:\n${prev.prompt}` : ''}
+${await tasteMemory(photo.room_label || photo.room_guess || '')}
 ${refsInfo}
 ${issues.length ? `The last render failed review for: ${issues.join('; ')}. Write the prompt so these cannot happen again.` : ''}
 ${a.existing_furniture && !/^none/i.test(String(a.existing_furniture)) ? 'The room already has some objects in it. Follow the standing instructions on whether to keep or remove them (and any team notes for this set).' : ''}
@@ -149,7 +167,7 @@ async function renderGoogle(set: any, prompt: string, images: Uint8Array[], w: n
 async function renderOpenAI(set: any, prompt: string, images: Uint8Array[], w: number, h: number) {
   const key = env('OPENAI_API_KEY'); if (!key) return { needsEngine: 'openai' };
   const size = w / h > 1.15 ? '1536x1024' : w / h < 0.87 ? '1024x1536' : '1024x1024';
-  let opt: Record<string, string> = { size, quality: set.openai_quality || 'high', output_format: 'jpeg', input_fidelity: 'high' };
+  let opt: Record<string, string> = { size, quality: set.openai_quality || 'high', output_format: 'jpeg', ...(/^gpt-image-1/.test(set.openai_model) ? { input_fidelity: 'high' } : {}) };
   for (let tryN = 0; tryN < 3; tryN++) {
     const fd = new FormData();
     fd.append('model', set.openai_model); fd.append('prompt', prompt);
@@ -189,7 +207,8 @@ async function stage(body: any, set: any, by: string) {
   const refsInfo = good.length ? `The image model will also receive ${good.length} reference image(s) after the photo. ${sameRoom ? 'Reference 1 is THIS SAME ROOM already staged from another angle: use the identical furniture in the identical positions.' : 'They show rooms already staged in this house or approved examples of this style: match their furniture, materials and colors.'} Refer to them as "the reference image(s)".` : '';
 
   const issues: string[] = Array.isArray(body.issues) ? body.issues.map(String).slice(0, 6) : [];
-  const w = await writePrompt(photo, batch, preset, standing, refsInfo, issues, set, by, bytes);
+  const { data: last } = await admin.from('staging_outputs').select('prompt, rating, rating_note').eq('photo_id', photo.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const w = await writePrompt(photo, batch, preset, standing, refsInfo, issues, set, by, bytes, last);
   const finalPrompt = `${w.prompt}\n\nThe first image is the photo to stage; edit it, keep its exact framing.${good.length ? ' The other images are references only.' : ''}`;
 
   let out: any;
@@ -205,7 +224,7 @@ async function stage(body: any, set: any, by: string) {
   const path = `out/${photo.batch_id}/${photo.id}/${id}.${extOf(mime)}`;
   const up = await admin.storage.from('staging').upload(path, out.bytes, { contentType: mime, upsert: false });
   if (up.error) throw new Bad(`Couldn't save the staged photo: ${up.error.message}`, 500);
-  const row = { id, photo_id: photo.id, engine, model, prompt: w.prompt, prompt_version: standing?.version ?? null, path, attempt: (prev?.length || 0) + 1, cost_usd: Math.round((out.cost + w.cost) * 10000) / 10000 };
+  const row = { id, photo_id: photo.id, engine, model, prompt: w.prompt, prompt_version: standing?.version ?? null, path, notes_used: photo.notes || null, attempt: (prev?.length || 0) + 1, cost_usd: Math.round((out.cost + w.cost) * 10000) / 10000 };
   const { error } = await admin.from('staging_outputs').insert(row);
   if (error) throw new Bad(error.message, 500);
   return { ok: true, output: row, mime };
