@@ -524,6 +524,7 @@ NL.landAdds = [NL.EXTRAS[1], NL.LREEL]; // Community Photos, Premium Reel
 NL.badge = { '271ce816-6215-4ead-b063-d4ae920276bc': 'Recommended' };
 NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
 // // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
+NL.EXTRAS.push(NL.TWI); // Dec 16: Twilight Photos is an add-on (with a package or Photography), no longer in À La Carte
 NL.pkgOnly = [NL.UP, ...NL.EXTRAS, NL.LREEL]; // Dec 16: Social Media Reel bookable on its own again (was in this list)
 // One reel per order: the two reels and the upgrade exclude each other
 NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
@@ -570,7 +571,7 @@ function vNL(inline) {
   // Dec 11: one À La Carte card again (was split into Photography / Drone / Twilight / Video / 3D Tours / Powerful Add-Ons cards).
   // The package-only extras appear at the bottom of the card once a package or Photography is picked.
   const alcCards = land ? '' // Dec 13: no À La Carte for land (was one À La Carte Services card from alacarte())
-    : (() => { const main = [NL.PHOTO, NL.DRONE, NL.TWI, NL.ZIL, NL.SMR, NL.AFR].map(svc).filter(Boolean), ext = S.pkg || S.items.has(NL.PHOTO) ? NL.EXTRAS.map(svc).filter(Boolean) : [];
+    : (() => { const main = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, NL.AFR].map(svc).filter(Boolean), ext = S.pkg || S.items.has(NL.PHOTO) ? NL.EXTRAS.map(svc).filter(Boolean) : [];
       return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'À La Carte Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
   return `<section class="sec nl">${nlBar('Packages')}
     ${pk.map(pkgCard).join('')}
