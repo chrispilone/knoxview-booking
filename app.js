@@ -571,7 +571,7 @@ function vNL(inline) {
   // Dec 11: one À La Carte card again (was split into Photography / Drone / Twilight / Video / 3D Tours / Powerful Add-Ons cards).
   // The package-only extras appear at the bottom of the card once a package or Photography is picked.
   const alcCards = land ? '' // Dec 13: no À La Carte for land (was one À La Carte Services card from alacarte())
-    : (() => { const main = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, NL.AFR].map(svc).filter(Boolean), ext = S.pkg || S.items.has(NL.PHOTO) ? NL.EXTRAS.map(svc).filter(Boolean) : [];
+    : (() => { const main = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR].map(svc) /* Dec 16: Social Media Reel removed from À La Carte */.filter(Boolean), ext = S.pkg || S.items.has(NL.PHOTO) ? NL.EXTRAS.map(svc).filter(Boolean) : [];
       return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'À La Carte Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
   return `<section class="sec nl">${nlBar('Packages')}
     ${pk.map(pkgCard).join('')}
