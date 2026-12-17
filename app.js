@@ -521,7 +521,7 @@ NL.sections = [
 // Land packages (Dec 13): no À La Carte card; once a land package is picked, its card offers Community Photos and a $295 Premium Reel
 NL.LREEL = '1242b821-3ce2-4843-9124-f9b0f70d9e91'; // land-only Premium Reel row ($295; the listing one is $350)
 NL.landAdds = [NL.EXTRAS[1], NL.LREEL]; // Community Photos, Premium Reel
-// Line under the package name on its banner (Dec 16: Social Media package renamed Branding in booking_services)
+// Line under the package name on its banner (Dec 16: package renamed Branding, then back to Social Media in booking_services)
 NL.sub = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Agent on Camera' };
 NL.badge = { '271ce816-6215-4ead-b063-d4ae920276bc': 'Recommended' };
 NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
