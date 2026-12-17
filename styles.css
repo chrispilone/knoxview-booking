@@ -1306,3 +1306,6 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 /* Subtle dash before each package inclusion (Dec 11) */
 .nl-inc{list-style:none;padding-left:0}
 .nl-inc li::before{content:"–";margin-right:6px;color:var(--slate);opacity:.6}
+
+/* Dec 16: line under a package name on its banner (Branding: Agent on Camera) */
+.nl-ban b small{display:block;margin-top:4px;font:600 12.5px/1.2 var(--bf);letter-spacing:.08em;text-transform:uppercase;opacity:.92}

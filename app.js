@@ -521,6 +521,8 @@ NL.sections = [
 // Land packages (Dec 13): no À La Carte card; once a land package is picked, its card offers Community Photos and a $295 Premium Reel
 NL.LREEL = '1242b821-3ce2-4843-9124-f9b0f70d9e91'; // land-only Premium Reel row ($295; the listing one is $350)
 NL.landAdds = [NL.EXTRAS[1], NL.LREEL]; // Community Photos, Premium Reel
+// Line under the package name on its banner (Dec 16: Social Media package renamed Branding in booking_services)
+NL.sub = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Agent on Camera' };
 NL.badge = { '271ce816-6215-4ead-b063-d4ae920276bc': 'Recommended' };
 NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
 // // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
@@ -536,7 +538,7 @@ function nlTidy(last) {
   const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
   NL.oneOf.forEach(x => { if (x !== keep) S.items.delete(x); });
 }
-const nlBan = (img, title, badge = '', sm) => `<div class="nl-ban${sm ? ' sm' : ''}" style="background-image:url('/img/svc/${img}.jpg')"><b>${esc(title)}</b>${badge ? `<em>${esc(badge)}</em>` : ''}</div>`;
+const nlBan = (img, title, badge = '', sm, sub = '') => `<div class="nl-ban${sm ? ' sm' : ''}" style="background-image:url('/img/svc/${img}.jpg')"><b>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</b>${badge ? `<em>${esc(badge)}</em>` : ''}</div>`;
 const nlBar = t => `<h3 class="nl-bar"><span>${esc(t)}</span></h3>`;
 const nlSizeLine = () => { const z = tierNow(); if (!z) return ''; const l = z.t.label || ''; return z.kind === 'home' ? (z.idx === 0 ? `Up to ${l.replace(/^0–/, '').replace(/ sq ft$/i, '')} Sq Ft` : l.replace(/\+ sq ft$/i, '+ Sq Ft').replace(/ sq ft$/i, ' Sq Ft')) : l.replace(/acres/i, 'Acres'); };
 function vNL(inline) {
@@ -557,7 +559,7 @@ function vNL(inline) {
     const dim = S.pkg && !on ? 'dim' : '', ex = false; // Dec 11: "See example" removed (was !land && EX[p.id])
     return `<div class="nl-blk ${on ? 'sel' : ''} ${dim}">
       <div class="nl-hit" role="button" tabindex="0" aria-pressed="${on}" onclick="kv.pickPkg('${p.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kv.pickPkg('${p.id}')}">
-      ${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', p.name, NL.badge[p.id] || p.badge)}
+      ${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', p.name, NL.badge[p.id] || p.badge, false, land ? '' : NL.sub[p.id])}
       <div class="nl-body">
       <div class="nl-row ${on ? 'on' : ''}">
         <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : 'Select'}</span></span>
