@@ -484,7 +484,7 @@ document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 
 const isNL = () => !isCustom() && (S.ptype === 'home' || isLand());
 const NL = {
   order: ['97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc', '94746844-85a6-4d63-afbb-f53f4169a794'], // Essentials, Zillow 3D, Social Media, Premium, Luxury (Dec 16)
-  hide: ['5d0329ed-225f-4ccf-aed9-8307780de1b4'], // Dec 16: Social Media package hidden. Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
+  hide: [], // Dec 16 (later): Social Media package back (was hidden: '5d0329ed-225f-4ccf-aed9-8307780de1b4'). Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
   img: { '271ce816-6215-4ead-b063-d4ae920276bc': 'premium', '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'zillow', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'essentials', '94746844-85a6-4d63-afbb-f53f4169a794': 'twilight' },
   PHOTO: 'b3a5ad0b-4116-46e9-88cb-bb3d3edc84d9', DRONE: '4f9fc78e-74dd-45e6-9c6a-78006ecce230', TWI: '23ccadd2-6247-4314-8547-b7259fc395c2',
   ZIL: 'd38d658b-032e-4c65-9d42-1086804b9804', MAT: '49a33ac7-237a-4183-8084-e1fcbac94adc',
