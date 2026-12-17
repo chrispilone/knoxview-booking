@@ -76,7 +76,11 @@ function setForm(id) {
 // "Order Form" dropdown, top of the order form (only for clients with 2+ forms)
 const vFormPick = () => multiForm() ? `<div class="of-pick"><label for="ofSel">Order Form</label>
     <span class="of-sel"><select id="ofSel" onchange="kv.setForm(this.value)">${formOpts().map(o => `<option value="${esc(o.id)}"${o.id === S.form ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}</select></span></div>` : '';
-const packages = () => S.services.filter(s => s.kind === 'package' && (isCustom() || (s.category === 'land') === isLand())).sort((a, b) => a.sort_order - b.sort_order);
+// Package versions (Dec 17): one card; a checkbox inside it switches to the other row. Each version is its own package row,
+// so the invoice shows one line at that version's price. To undo: empty this object and set the version row public=false.
+const PKG_VARS = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': { id: '5d0329ed-0600-4ccf-aed9-8307780de1b4', label: 'With Premium Reel' } }; // Social Media → Social Media (with Premium Reel)
+const isVarRow = id => Object.values(PKG_VARS).some(v => v.id === id);
+const packages = () => S.services.filter(s => s.kind === 'package' && !isVarRow(s.id) && (isCustom() || (s.category === 'land') === isLand())).sort((a, b) => a.sort_order - b.sort_order);
 const LAND_SKIP = /zillow|3d tour|twilight/i; // home-only services hidden for land
 const alacarte = () => S.services.filter(s => s.kind === 'addon' && s.category !== 'addon' && s.category !== 'reels' && !(isLand() && LAND_SKIP.test(s.name))).sort((a, b) => a.sort_order - b.sort_order);
 // Order page layout "v2" (set per custom page in custom_order_pages.layout): one scrolling page with
@@ -155,7 +159,8 @@ function cleanup() {
 
 /* ================= actions ================= */
 window.kv = {
-  pickPkg(id) { if (S.pkg && S.pkg !== id && !isNL()) return; S.pkg = S.pkg === id ? null : id; S.pkgPrev = null; nlTidy(); cleanup(); render(); }, // card layout: one tap swaps packages
+  pkgVar(id) { const v = PKG_VARS[id]?.id; if (!v) return; S.pkg = S.pkg === v ? id : v; S.pkgPrev = null; nlTidy(); cleanup(); render(); }, // "With Premium Reel" checkbox
+  pickPkg(id) { if (S.pkg && S.pkg !== id && !isNL()) return; S.pkg = S.pkg === id || S.pkg === PKG_VARS[id]?.id ? null : id; S.pkgPrev = null; nlTidy(); cleanup(); render(); }, // card layout: one tap swaps packages
   pkgAdd(id, preview) { if (preview) { S.pkgPrev = S.pkgPrev || new Set(); S.pkgPrev.has(id) ? S.pkgPrev.delete(id) : S.pkgPrev.add(id); return render(); } kv.toggle(id); },
   toggle(id) { if (covered().has(id)) return; S.items.has(id) ? S.items.delete(id) : S.items.add(id); nlTidy(id); cleanup(); render(); },
   toggleAdu() { S.adu = !S.adu; resetSchedule(); render(); },
@@ -496,7 +501,8 @@ NL.alc = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.TWI]; // Matterport removed Dec
 // "reg." price = the package's parts at à la carte prices (Photography, Drone Photos, tour, reel)
 NL.parts = {
   '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR],
-  '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.AFR], // Media has the Premium Reel (Dec 8)
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.SMR], // Social Media $500 has the Social Media Reel (Dec 17)
+  '5d0329ed-0600-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.AFR], // Social Media (with Premium Reel) $600
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.PHOTO, NL.DRONE, NL.ZIL],
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.PHOTO, NL.DRONE],
 };
@@ -553,19 +559,24 @@ function vNL(inline) {
       <span class="nl-p">${inc ? 'Included' : (isAdd ? '+' : '') + money(svcPrice(s))}</span></button>`;
   };
   const pkgCard = p => {
+    const vr = PKG_VARS[p.id], vs = vr && svc(vr.id), onV = !!vs && S.pkg === vs.id, base = p;
+    if (onV) p = vs; // the picked version sets the price, "reg." price and inclusions; the banner keeps the card's name
     const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.parts[p.id] || []).map(svc);
+    const varRow = on && vs ? `<div class="nl-body nl-addw"><div class="nl-adds"><button type="button" class="nl-row ${onV ? 'on' : ''}" onclick="kv.pkgVar('${base.id}')" aria-pressed="${onV}">
+      <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${esc(vr.label)}</span></span><span class="nl-p">+${money(+vs.price - +base.price)}</span></button></div></div>` : '';
     const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
     const adds = on ? (land ? NL.landAdds : NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id)) : [];
     const dim = S.pkg && !on ? 'dim' : '', ex = false; // Dec 11: "See example" removed (was !land && EX[p.id])
     return `<div class="nl-blk ${on ? 'sel' : ''} ${dim}">
-      <div class="nl-hit" role="button" tabindex="0" aria-pressed="${on}" onclick="kv.pickPkg('${p.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kv.pickPkg('${p.id}')}">
-      ${nlBan(land ? 'land' : NL.img[p.id] || 'essentials', p.name, NL.badge[p.id] || p.badge, false, land ? '' : NL.sub[p.id])}
+      <div class="nl-hit" role="button" tabindex="0" aria-pressed="${on}" onclick="kv.pickPkg('${base.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kv.pickPkg('${base.id}')}">
+      ${nlBan(land ? 'land' : NL.img[base.id] || 'essentials', base.name, NL.badge[base.id] || base.badge, false, land ? '' : NL.sub[base.id])}
       <div class="nl-body">
       <div class="nl-row ${on ? 'on' : ''}">
         <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : 'Select'}</span></span>
         <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></div>
       <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>
       ${ex ? `<div class="nl-body nl-exw"><button type="button" class="nl-ex" onclick="kv.lbPhoto('${p.id}',0)">See example →</button></div>` : ''}
+      ${varRow}
       ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, land ? s.name : 'Add ' + s.name, true)).join('')}</div></div>` : ''}
       </div>`;
   };
