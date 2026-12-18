@@ -1349,33 +1349,36 @@ html[data-look~=clean] .nl .nl-inc li::before{content:"";flex:none;width:6px;hei
 html[data-look~=clean] .nl .nl-list{padding:12px 20px 14px}
 html[data-look~=clean] .nl .nl-blk.dim{opacity:.45;filter:grayscale(.3)}
 
-/* Color fade on clean cards (Dec 18). ?look=fade: navy at the top fading into a white card. ?look=navy: full navy card. To undo: delete this block. */
-html[data-look~=fade] .nl .nl-blk .nl-hit{border-radius:16px;background:linear-gradient(180deg,#132338 0,#1d3250 90px,#2a4870 150px,#9fb5d2 190px,#eef3f9 222px,#fff 240px)}
+/* Brand colors on clean cards (Dec 18), from knoxview.com: brand navy #1f3c66, accent blue #8ca6cc, pale #e7edf6, mist #bccadc.
+   ?look=fade: brand navy at the top fading into white. ?look=navy: solid brand navy card (like the featured card on knoxview.com/packages).
+   To undo: delete this block. */
+html[data-look~=clean]{--primary:#1f3c66;--headline:#1f3c66}
+html[data-look~=clean] .nl .nl-ban em{background:#e7edf6;color:#1f3c66;box-shadow:0 0 0 1px #bccadc;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:10.5px;padding:7px 13px}
+html[data-look~=clean] .nl .nl-reg{color:#5f7389}
+html[data-look~=clean] .nl .nl-inc li::before{background:#8ca6cc}
+
+html[data-look~=fade] .nl .nl-blk .nl-hit{border-radius:16px;background:linear-gradient(180deg,#1f3c66 0,#1f3c66 140px,rgba(31,60,102,.55) 175px,rgba(31,60,102,.12) 212px,#fff 240px)}
 html[data-look~=fade] .nl .nl-inc{margin-top:52px}
 html[data-look~=fade] .nl .nl-ban b,html[data-look~=fade] .nl .nl-hit .nl-ban:not(.sm) b,html[data-look~=fade] .nl .nl-ban.sm b{color:#fff}
-html[data-look~=fade] .nl .nl-ban b small{color:#c3d1e6}
+html[data-look~=fade] .nl .nl-ban b small{color:#bccadc}
 html[data-look~=fade] .nl .nl-blk .nl-hit .nl-body{padding-top:22px}
-html[data-look~=fade] .nl .nl-hit .nl-n{color:#fff}
-html[data-look~=fade] .nl .nl-hit .nl-p{color:#fff}
-html[data-look~=fade] .nl .nl-reg{color:#e6c27a}
-html[data-look~=fade] .nl .nl-hit .nl-box{border-color:rgba(255,255,255,.7);background:rgba(255,255,255,.08)}
+html[data-look~=fade] .nl .nl-hit .nl-n,html[data-look~=fade] .nl .nl-hit .nl-p{color:#fff}
+html[data-look~=fade] .nl .nl-hit .nl-reg{color:#bccadc}
+html[data-look~=fade] .nl .nl-hit .nl-box{border-color:rgba(231,237,246,.75);background:transparent}
 html[data-look~=fade] .nl .nl-hit .nl-row.on .nl-box{background:#fff;border-color:#fff}
-html[data-look~=fade] .nl .nl-hit .nl-row.on .nl-box svg{stroke:var(--primary)}
-html[data-look~=fade] .nl .nl-blk.sel{box-shadow:0 0 0 2px #d9a93a,0 10px 26px rgba(29,50,80,.18);border-color:#d9a93a}
-html[data-look~=fade] .nl .nl-ban.sm{border-radius:16px 16px 0 0;background:linear-gradient(180deg,#142640,#1d3250 60%,#2c4a73)!important;padding-bottom:18px}
-html[data-look~=fade] .nl .nl-ban.sm b{color:#fff}
+html[data-look~=fade] .nl .nl-hit .nl-row.on .nl-box svg{stroke:#1f3c66}
+html[data-look~=fade] .nl .nl-ban.sm{border-radius:16px 16px 0 0;background:#1f3c66!important;padding-bottom:18px}
 
-html[data-look~=navy] .nl .nl-blk{border-color:#2a4466;background:linear-gradient(160deg,#25426a 0%,#1d3250 45%,#132338 100%)}
+html[data-look~=navy] .nl .nl-blk{border-color:#1f3c66;background:#1f3c66}
 html[data-look~=navy] .nl .nl-ban b,html[data-look~=navy] .nl .nl-hit .nl-ban:not(.sm) b,html[data-look~=navy] .nl .nl-ban.sm b{color:#fff}
-html[data-look~=navy] .nl .nl-blk.dim,html[data-look~=fade] .nl .nl-blk.dim{opacity:.5;filter:none}
-html[data-look~=navy] .nl .nl-ban b small{color:#b9c8dd}
-html[data-look~=navy] .nl .nl-hit .nl-n,html[data-look~=navy] .nl .nl-hit .nl-p,html[data-look~=navy] .nl .nl-list .nl-n,html[data-look~=navy] .nl .nl-list .nl-p{color:#fff}
-html[data-look~=navy] .nl .nl-list .nl-d{color:#b9c8dd}
-html[data-look~=navy] .nl .nl-list .nl-row{border-top-color:rgba(255,255,255,.12)}
-html[data-look~=navy] .nl .nl-reg{color:#e6c27a}
-html[data-look~=navy] .nl .nl-inc{color:#cdd8e7}
-html[data-look~=navy] .nl .nl-inc li::before{background:#e6c27a}
-html[data-look~=navy] .nl .nl-box{border-color:rgba(255,255,255,.6);background:transparent}
+html[data-look~=navy] .nl .nl-ban b small{color:#bccadc}
+html[data-look~=navy] .nl .nl-n,html[data-look~=navy] .nl .nl-p{color:#fff}
+html[data-look~=navy] .nl .nl-d,html[data-look~=navy] .nl .nl-reg{color:#bccadc}
+html[data-look~=navy] .nl .nl-list .nl-row{border-top-color:rgba(140,166,204,.25)}
+html[data-look~=navy] .nl .nl-inc{color:#e7edf6}
+html[data-look~=navy] .nl .nl-box{border-color:rgba(231,237,246,.75);background:transparent}
 html[data-look~=navy] .nl .nl-row.on .nl-box{background:#fff;border-color:#fff}
-html[data-look~=navy] .nl .nl-row.on .nl-box svg{stroke:var(--primary)}
-html[data-look~=navy] .nl .nl-blk.sel{border-color:#d9a93a;box-shadow:0 0 0 2px #d9a93a,0 10px 26px rgba(19,35,56,.3)}
+html[data-look~=navy] .nl .nl-row.on .nl-box svg{stroke:#1f3c66}
+
+html[data-look~=fade] .nl .nl-blk.sel,html[data-look~=navy] .nl .nl-blk.sel{border-color:#8ca6cc;box-shadow:0 0 0 2px #8ca6cc,0 10px 26px rgba(31,60,102,.2)}
+html[data-look~=navy] .nl .nl-blk.dim,html[data-look~=fade] .nl .nl-blk.dim{opacity:.5;filter:none}
