@@ -1,6 +1,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
 const CFG = window.KV_CONFIG;
+// Dec 18: banner look preview (?look=a|b|c). No parameter = current look.
+try { const lk = new URLSearchParams(location.search).get('look'); if (/^[abc]$/.test(lk || '')) document.documentElement.dataset.look = lk; } catch (_) {}
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -573,6 +575,7 @@ function vNL(inline) {
       <div class="nl-hit" role="button" tabindex="0" aria-pressed="${on}" onclick="kv.pickPkg('${base.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kv.pickPkg('${base.id}')}">
       ${nlBan(land ? 'land' : NL.img[base.id] || 'essentials', base.name, NL.badge[base.id] || base.badge, false, land ? '' : NL.sub[base.id])}
       <div class="nl-body">
+      <p class="nl-nm2">${esc(base.name)}${!land && NL.sub[base.id] ? `<small>${esc(NL.sub[base.id])}</small>` : ''}</p>
       <div class="nl-row ${on ? 'on' : ''}">
         <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : 'Select'}</span></span>
         <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></div>
