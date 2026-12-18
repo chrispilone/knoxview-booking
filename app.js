@@ -1,8 +1,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
 const CFG = window.KV_CONFIG;
-// Dec 18: clean-card preview (?look=clean): no photos, text-only package cards. No parameter = current look.
-try { if (new URLSearchParams(location.search).get('look') === 'clean') document.documentElement.dataset.look = 'clean'; } catch (_) {}
+// Dec 18: clean-card preview (?look=clean, ?look=fade navy header fade, ?look=navy full navy card): no photos, text-only package cards. No parameter = current look.
+try { const lk = new URLSearchParams(location.search).get('look'); if (/^(clean|fade|navy)$/.test(lk || '')) document.documentElement.dataset.look = lk === 'clean' ? 'clean' : 'clean ' + lk; } catch (_) {}
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
