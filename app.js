@@ -541,7 +541,7 @@ NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
 function nlTidy(last) {
   if (!isNL()) return;
-  const cov = covered(), ok = id => isLand() ? !!S.pkg && NL.landAdds.includes(id) : id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? (!!S.pkg || S.items.has(NL.PHOTO)) && !isLand() : (NL.adds[S.pkg] || []).includes(id);
+  const cov = covered(), ok = id => isLand() ? !!S.pkg && NL.landAdds.includes(id) : id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? !!S.pkg && !isLand() /* Dec 18: package only (was also with Photography) */ : (NL.adds[S.pkg] || []).includes(id);
   for (const id of [...S.items]) if (cov.has(id) || (NL.pkgOnly.includes(id) && !ok(id))) S.items.delete(id);
   const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
   NL.oneOf.forEach(x => { if (x !== keep) S.items.delete(x); });
