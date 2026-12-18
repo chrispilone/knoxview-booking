@@ -528,7 +528,8 @@ NL.sections = [
 NL.LREEL = '1242b821-3ce2-4843-9124-f9b0f70d9e91'; // land-only Premium Reel row ($295; the listing one is $350)
 NL.landAdds = [NL.EXTRAS[1], NL.LREEL]; // Community Photos, Premium Reel
 // Line under the package name on its banner (Dec 16: package renamed Branding, then back to Social Media in booking_services)
-NL.sub = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Agent on Camera' };
+NL.sub = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Agent on Camera', // Dec 18: subtle lines under Base, Pro, Premium
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Essential Listing Media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Enhanced Visibility and a Boost Online', '271ce816-6215-4ead-b063-d4ae920276bc': 'Maximum Exposure, Premium Marketing' };
 NL.badge = { '271ce816-6215-4ead-b063-d4ae920276bc': 'Recommended' };
 NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
 // // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
