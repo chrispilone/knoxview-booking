@@ -586,8 +586,8 @@ function vNL(inline) {
   // Dec 11: one À La Carte card again (was split into Photography / Drone / Twilight / Video / 3D Tours / Powerful Add-Ons cards).
   // The package-only extras appear at the bottom of the card once a package or Photography is picked.
   const alcCards = land ? '' // Dec 13: no À La Carte for land (was one À La Carte Services card from alacarte())
-    : (() => { const main = [NL.PHOTO, NL.ZIL, NL.SMR, NL.AFR].map(svc) /* Dec 18: Social Media Reel back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = (S.pkg && !land ? false : S.pkg || S.items.has(NL.PHOTO)) ? NL.EXTRAS.map(svc).filter(Boolean) : []; // Dec 18: with a package, add-ons show under the packages instead
-      return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'À La Carte Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
+    : (() => { const main = [NL.PHOTO, NL.ZIL, NL.AFR].map(svc) /* Dec 18 (later): Social Media Reel removed again; earlier Dec 18 it was back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = (S.pkg && !land ? false : S.pkg || S.items.has(NL.PHOTO)) ? NL.EXTRAS.map(svc).filter(Boolean) : []; // Dec 18: with a package, add-ons show under the packages instead
+      return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'Individual Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
   // Dec 18: listing form gets a Packages | Individual Services switch (S.nlTab, default 'pkg'); land keeps the old bars
   const tabs = !land && alcCards;
   if (tabs) {
