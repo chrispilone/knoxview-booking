@@ -1325,3 +1325,26 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 .nl .nl-ban::after{background:linear-gradient(to top,#fff 0%,rgba(255,255,255,.94) 34%,rgba(255,255,255,.35) 72%,rgba(255,255,255,0))}
 .nl .nl-ban b{color:var(--primary)}
 .nl .nl-ban b small{color:var(--slate);opacity:1}
+
+/* Clean cards preview (Dec 18): ?look=clean. No photos; big name, tagline, price with struck "reg." price, simple bullets.
+   To undo: delete this block. */
+html[data-look=clean] .nl .nl-blk{overflow:visible;position:relative;border:1px solid #e3e7ee;border-radius:16px;box-shadow:0 1px 2px rgba(29,50,80,.04),0 6px 20px rgba(29,50,80,.05);margin:0 0 22px}
+html[data-look=clean] .nl .nl-blk.sel{border-color:var(--primary);box-shadow:0 0 0 1.5px var(--primary),0 10px 26px rgba(29,50,80,.12)}
+html[data-look=clean] .nl .nl-ban,html[data-look=clean] .nl .nl-ban.sm,html[data-look=clean] .nl .nl-ban:not(.sm){position:static;height:auto;aspect-ratio:auto;background:none!important;padding:22px 20px 0}
+html[data-look=clean] .nl .nl-ban::after{display:none}
+html[data-look=clean] .nl .nl-ban b,html[data-look=clean] .nl .nl-hit .nl-ban:not(.sm) b,html[data-look=clean] .nl .nl-ban.sm b{position:static;display:block;padding:0;background:none;color:var(--primary);text-align:left;text-transform:none;letter-spacing:-.02em;font:800 clamp(30px,8.4vw,38px)/1.05 var(--bf)}
+html[data-look=clean] .nl .nl-ban.sm b{font-size:clamp(24px,6.6vw,30px)}
+html[data-look=clean] .nl .nl-ban b small{display:block;margin-top:8px;font:400 clamp(15px,4.2vw,17px)/1.35 var(--bf);letter-spacing:0;color:var(--slate);opacity:1;text-transform:none}
+html[data-look=clean] .nl .nl-ban em{position:absolute;top:-13px;left:18px;right:auto;bottom:auto;z-index:2;background:linear-gradient(#f1d27a,#d9a93a);color:#2a2410;font:700 12px/1 var(--bf);letter-spacing:.02em;text-transform:none;padding:7px 14px;border-radius:999px;box-shadow:0 2px 6px rgba(150,110,20,.25)}
+html[data-look=clean] .nl .nl-blk .nl-hit .nl-body{padding:16px 20px 18px}
+html[data-look=clean] .nl .nl-hit .nl-row{grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:start;padding:0}
+html[data-look=clean] .nl .nl-box{width:22px;height:22px;border-radius:6px;margin-top:3px}
+html[data-look=clean] .nl .nl-hit .nl-n{font-size:17px;font-weight:700;margin-top:2px}
+html[data-look=clean] .nl .nl-hit .nl-p{font-size:clamp(22px,6vw,26px);font-weight:600;letter-spacing:-.01em;line-height:1.1}
+html[data-look=clean] .nl .nl-reg{margin-top:5px;font-size:14px;font-weight:500;color:#b8862b;letter-spacing:0}
+html[data-look=clean] .nl .nl-reg s{text-decoration-thickness:1.5px}
+html[data-look=clean] .nl .nl-inc{columns:1;margin:14px 0 0 36px;padding:0;font-size:16px;line-height:1.5;color:#5f6b7c}
+html[data-look=clean] .nl .nl-inc li{margin:0 0 7px;white-space:normal;overflow:visible;display:flex;gap:12px;align-items:baseline}
+html[data-look=clean] .nl .nl-inc li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#9aa5b4;opacity:1;margin:0;transform:translateY(-3px)}
+html[data-look=clean] .nl .nl-list{padding:12px 20px 14px}
+html[data-look=clean] .nl .nl-blk.dim{opacity:.45;filter:grayscale(.3)}
