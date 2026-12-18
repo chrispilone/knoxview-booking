@@ -163,6 +163,7 @@ window.kv = {
   pickPkg(id) { if (S.pkg && S.pkg !== id && !isNL()) return; S.pkg = S.pkg === id || S.pkg === PKG_VARS[id]?.id ? null : id; S.pkgPrev = null; nlTidy(); cleanup(); render(); }, // card layout: one tap swaps packages
   pkgAdd(id, preview) { if (preview) { S.pkgPrev = S.pkgPrev || new Set(); S.pkgPrev.has(id) ? S.pkgPrev.delete(id) : S.pkgPrev.add(id); return render(); } kv.toggle(id); },
   toggle(id) { if (covered().has(id)) return; S.items.has(id) ? S.items.delete(id) : S.items.add(id); nlTidy(id); cleanup(); render(); },
+  nlTab(t) { S.nlTab = t === 'alc' ? 'alc' : 'pkg'; render(); },
   toggleAdu() { S.adu = !S.adu; resetSchedule(); render(); },
   go, pickSlot(start, label) { S.start = start; S.startLabel = label; S.checkout = null; render(); },
   moreSlots() { loadSlots(S.slots.days[S.slots.days.length - 1].date, true); },
@@ -587,6 +588,15 @@ function vNL(inline) {
   const alcCards = land ? '' // Dec 13: no À La Carte for land (was one À La Carte Services card from alacarte())
     : (() => { const main = [NL.PHOTO, NL.ZIL, NL.SMR, NL.AFR].map(svc) /* Dec 18: Social Media Reel back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = S.pkg || S.items.has(NL.PHOTO) ? NL.EXTRAS.map(svc).filter(Boolean) : [];
       return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'À La Carte Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
+  // Dec 18: listing form gets a Packages | Individual Services switch (S.nlTab, default 'pkg'); land keeps the old bars
+  const tabs = !land && alcCards;
+  if (tabs) {
+    const t = S.nlTab === 'alc' ? 'alc' : 'pkg', nP = S.pkg ? 1 : 0, nA = S.items.size;
+    const tb = (k, label, n) => `<button type="button" role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" onclick="kv.nlTab('${k}')">${label}${t !== k && n ? ` (${n})` : ''}</button>`;
+    return `<section class="sec nl"><div class="nl-tabs" role="tablist">${tb('pkg', 'Packages', nP)}${tb('alc', 'Individual Services', nA)}</div>
+    ${t === 'pkg' ? pk.map(pkgCard).join('') : alcCards}</section>
+    ${inline ? '' : `<div class="nav"><button class="btn o" onclick="kv.go(0)">Back</button><button class="btn" onclick="kv.go(2)" ${inCart().size ? '' : 'disabled'}>Continue to schedule</button></div>`}`;
+  }
   return `<section class="sec nl">${nlBar('Packages')}
     ${pk.map(pkgCard).join('')}
     ${alcCards ? `${nlBar('À La Carte')}${alcCards}` : ''}</section>
@@ -2058,7 +2068,7 @@ function vOne() {
   const size = !S.ptype ? '' : `<section class="o-sec">${oh('o-size', 2, land ? 'Land size' : 'Home size', land ? 'Total acreage' : 'Select a square footage range.')}
     <div class="list">${opts.map(o => `<button class="row ${a.sqftLabel === o.label ? 'sel' : ''}" onclick="kv.size(${esc(JSON.stringify(o.label))})" aria-pressed="${a.sqftLabel === o.label}">
       <span class="box rad">${CHECK}</span><span class="row-t"><span class="row-n">${esc(o.label)}</span></span></button>`).join('')}</div></section>`;
-  const svcs = a.sqftLabel ? `<section class="o-sec">${oh('o-svc', 3, 'Services', land ? 'Choose a land package' : 'Check a package, or pick individual services')}${vServices(true)}</section>` : '';
+  const svcs = a.sqftLabel ? `<section class="o-sec">${oh('o-svc', 3, 'Services', land ? 'Choose a land package' : '')  /* Dec 18: listing subtitle removed (was 'Check a package, or pick individual services') */}${vServices(true)}</section>` : '';
   // Add-ons: listing media only, once a package is picked (services not already in the package)
   const cov = covered(), inDrop = pkgAddonIds(), adds = !land && S.pkg && !isNL() ? addonList().filter(x => !cov.has(x.id) && !inDrop.has(x.id)) : [];
   const addons = adds.length ? `<section class="o-sec">${oh('o-add', 4, 'Add-ons', `Optional extras for your ${esc(svc(S.pkg).name)} package`)}
