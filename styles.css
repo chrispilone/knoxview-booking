@@ -1321,17 +1321,17 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 
 /* Banner look preview (Dec 18): ?look=a navy wash, ?look=b slim strip, ?look=c white fade. Default unchanged. */
 .nl-nm2{display:none}
-[data-look=a] .nl-ban{height:112px}
+[data-look=a] .nl .nl-ban:not(.sm){height:104px}
 [data-look=a] .nl-ban.sm{height:96px}
 [data-look=a] .nl-ban::after{background:rgba(18,32,54,.64)}
 [data-look=a] .nl-ban b{bottom:auto;top:50%;transform:translateY(-50%)}
-[data-look=b] .nl-ban,[data-look=b] .nl-ban.sm{height:58px}
+[data-look=b] .nl .nl-ban:not(.sm),[data-look=b] .nl-ban.sm{height:58px}
 [data-look=b] .nl-ban::after{background:rgba(18,32,54,.18)}
 [data-look=b] .nl-ban b{display:none}
 [data-look=b] .nl-ban em{top:50%;transform:translateY(-50%)}
 [data-look=b] .nl-nm2{display:block;margin:4px 0 6px;font:600 26px/1.05 var(--hf);color:var(--primary)}
 [data-look=b] .nl-nm2 small{display:block;margin-top:3px;font:400 13px/1.3 var(--bf);color:var(--slate)}
-[data-look=c] .nl-ban{height:132px}
+[data-look=c] .nl .nl-ban:not(.sm){height:132px}
 [data-look=c] .nl-ban.sm{height:110px}
 [data-look=c] .nl-ban::after{background:linear-gradient(to top,#fff 0%,rgba(255,255,255,.94) 34%,rgba(255,255,255,.35) 72%,rgba(255,255,255,0))}
 [data-look=c] .nl-ban b{color:var(--primary)}
