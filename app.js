@@ -586,15 +586,18 @@ function vNL(inline) {
   // Dec 11: one À La Carte card again (was split into Photography / Drone / Twilight / Video / 3D Tours / Powerful Add-Ons cards).
   // The package-only extras appear at the bottom of the card once a package or Photography is picked.
   const alcCards = land ? '' // Dec 13: no À La Carte for land (was one À La Carte Services card from alacarte())
-    : (() => { const main = [NL.PHOTO, NL.ZIL, NL.SMR, NL.AFR].map(svc) /* Dec 18: Social Media Reel back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = S.pkg || S.items.has(NL.PHOTO) ? NL.EXTRAS.map(svc).filter(Boolean) : [];
+    : (() => { const main = [NL.PHOTO, NL.ZIL, NL.SMR, NL.AFR].map(svc) /* Dec 18: Social Media Reel back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = (S.pkg && !land ? false : S.pkg || S.items.has(NL.PHOTO)) ? NL.EXTRAS.map(svc).filter(Boolean) : []; // Dec 18: with a package, add-ons show under the packages instead
       return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'À La Carte Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
   // Dec 18: listing form gets a Packages | Individual Services switch (S.nlTab, default 'pkg'); land keeps the old bars
   const tabs = !land && alcCards;
   if (tabs) {
-    const t = S.nlTab === 'alc' ? 'alc' : 'pkg', nP = S.pkg ? 1 : 0, nA = S.items.size;
+    const t = S.nlTab === 'alc' ? 'alc' : 'pkg', ex = new Set(NL.EXTRAS), nP = S.pkg ? 1 + [...S.items].filter(id => ex.has(id)).length : 0, nA = [...S.items].filter(id => !S.pkg || !ex.has(id)).length;
+    // Dec 18 (later): once a package is picked, the Add-ons list sits under the package cards (not in Individual Services)
+    const xs = S.pkg ? NL.EXTRAS.map(svc).filter(Boolean) : [];
+    const pkgExtras = xs.length ? `<div class="nl-blk"><div class="nl-body nl-list"><p class="nl-subh">Add-ons</p>${xs.map(s => row(s)).join('')}</div></div>` : '';
     const tb = (k, label, n) => `<button type="button" role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" onclick="kv.nlTab('${k}')">${label}${t !== k && n ? ` (${n})` : ''}</button>`;
     return `<section class="sec nl"><div class="nl-tabs" role="tablist">${tb('pkg', 'Packages', nP)}${tb('alc', 'Individual Services', nA)}</div>
-    ${t === 'pkg' ? pk.map(pkgCard).join('') : alcCards}</section>
+    ${t === 'pkg' ? pk.map(pkgCard).join('') + pkgExtras : alcCards}</section>
     ${inline ? '' : `<div class="nav"><button class="btn o" onclick="kv.go(0)">Back</button><button class="btn" onclick="kv.go(2)" ${inCart().size ? '' : 'disabled'}>Continue to schedule</button></div>`}`;
   }
   return `<section class="sec nl">${nlBar('Packages')}
