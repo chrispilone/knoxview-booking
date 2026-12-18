@@ -489,7 +489,7 @@ document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 
 const isNL = () => !isCustom() && (S.ptype === 'home' || isLand());
 const NL = {
   order: ['97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc', '94746844-85a6-4d63-afbb-f53f4169a794'], // Essentials, Zillow 3D, Social Media, Premium, Luxury (Dec 16)
-  hide: [], // Dec 16 (later): Social Media package back (was hidden: '5d0329ed-225f-4ccf-aed9-8307780de1b4'). Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
+  hide: ['2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '94746844-85a6-4d63-afbb-f53f4169a794'], // Dec 18: two packages only (Essentials, Premium); Zillow 3D, Social Media, Luxury hidden. Was [] — Dec 16 (later): Social Media package back (was hidden: '5d0329ed-225f-4ccf-aed9-8307780de1b4'). Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
   img: { '271ce816-6215-4ead-b063-d4ae920276bc': 'premium', '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'zillow', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'essentials', '94746844-85a6-4d63-afbb-f53f4169a794': 'twilight' },
   PHOTO: 'b3a5ad0b-4116-46e9-88cb-bb3d3edc84d9', DRONE: '4f9fc78e-74dd-45e6-9c6a-78006ecce230', TWI: '23ccadd2-6247-4314-8547-b7259fc395c2',
   ZIL: 'd38d658b-032e-4c65-9d42-1086804b9804', MAT: '49a33ac7-237a-4183-8084-e1fcbac94adc',
@@ -584,7 +584,7 @@ function vNL(inline) {
   // Dec 11: one À La Carte card again (was split into Photography / Drone / Twilight / Video / 3D Tours / Powerful Add-Ons cards).
   // The package-only extras appear at the bottom of the card once a package or Photography is picked.
   const alcCards = land ? '' // Dec 13: no À La Carte for land (was one À La Carte Services card from alacarte())
-    : (() => { const main = [NL.PHOTO, NL.ZIL, NL.AFR].map(svc) /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = S.pkg || S.items.has(NL.PHOTO) ? NL.EXTRAS.map(svc).filter(Boolean) : [];
+    : (() => { const main = [NL.PHOTO, NL.ZIL, NL.SMR, NL.AFR].map(svc) /* Dec 18: Social Media Reel back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = S.pkg || S.items.has(NL.PHOTO) ? NL.EXTRAS.map(svc).filter(Boolean) : [];
       return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'À La Carte Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
   return `<section class="sec nl">${nlBar('Packages')}
     ${pk.map(pkgCard).join('')}
