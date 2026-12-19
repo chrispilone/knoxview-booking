@@ -551,6 +551,15 @@ function nlTidy(last) {
 const nlBan = (img, title, badge = '', sm, sub = '') => `<div class="nl-ban${sm ? ' sm' : ''}" style="background-image:url('/img/svc/${img}.jpg')"><b>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</b>${badge ? `<em>${esc(badge)}</em>` : ''}</div>`;
 const nlBar = t => `<h3 class="nl-bar"><span>${esc(t)}</span></h3>`;
 const nlSizeLine = () => { const z = tierNow(); if (!z) return ''; const l = z.t.label || ''; return z.kind === 'home' ? (z.idx === 0 ? `Up to ${l.replace(/^0–/, '').replace(/ sq ft$/i, '')} Sq Ft` : l.replace(/\+ sq ft$/i, '+ Sq Ft').replace(/ sq ft$/i, ' Sq Ft')) : l.replace(/acres/i, 'Acres'); };
+// Dec 19: Individual Services and the package Add-ons as photo-banner category cards (modeled on River City Stills):
+// photo with the title on it, a short line, then checkbox rows with name, price and description. To undo: delete NL.cats.
+NL.cats = [
+  { title: 'Photography', img: 'photos', sub: 'Bright, true-to-life listing photos', ids: [NL.PHOTO] },
+  { title: 'Video', img: 'reels', sub: 'Vertical video made for social media', ids: [NL.AFR] },
+  { title: 'Virtual Tours', img: 'tours', sub: 'Let buyers walk through from anywhere', ids: [NL.ZIL] },
+];
+NL.addCat = { title: 'Add-Ons', img: 'addons', sub: 'Extras that help a listing stand out', ids: NL.EXTRAS };
+const catCard = (c, row) => { const ss = c.ids.map(svc).filter(Boolean); return ss.length ? `<div class="nl-blk nl-cat">${nlBan(c.img, c.title, '', true)}<div class="nl-body nl-list">${c.sub ? `<p class="nl-cs">${esc(c.sub)}</p>` : ''}${ss.map(s => row(s)).join('')}</div></div>` : ''; };
 function vNL(inline) {
   const land = isLand(), cov = covered(), byOrder = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
   const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => byOrder(a.id) - byOrder(b.id) || a.sort_order - b.sort_order);
@@ -589,6 +598,7 @@ function vNL(inline) {
   // The package-only extras appear at the bottom of the card once a package or Photography is picked.
   const alcCards = land ? '' // Dec 13: no À La Carte for land (was one À La Carte Services card from alacarte())
     : (() => { const main = [NL.PHOTO, NL.ZIL, NL.AFR].map(svc) /* Dec 18 (later): Social Media Reel removed again; earlier Dec 18 it was back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = []; /* Dec 18 (8am): no add-ons in Individual Services; they only show under the packages once one is picked. Was: (S.pkg && !land ? false : S.pkg || S.items.has(NL.PHOTO)) ? NL.EXTRAS.map(svc).filter(Boolean) : [] */ // Dec 18: with a package, add-ons show under the packages instead
+      if (!land && NL.cats) return NL.cats.map(c => catCard(c, row)).join(''); // Dec 19: River City-style category cards. To undo: delete NL.cats
       return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'Individual Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
   // Dec 18: listing form gets a Packages | Individual Services switch (S.nlTab, default 'pkg'); land keeps the old bars
   const tabs = !land && alcCards;
@@ -596,7 +606,7 @@ function vNL(inline) {
     const t = S.nlTab === 'alc' ? 'alc' : 'pkg', ex = new Set(NL.EXTRAS), nP = S.pkg ? 1 + [...S.items].filter(id => ex.has(id)).length : 0, nA = [...S.items].filter(id => !S.pkg || !ex.has(id)).length;
     // Dec 18 (later): once a package is picked, the Add-ons list sits under the package cards (not in Individual Services)
     const xs = S.pkg ? NL.EXTRAS.map(svc).filter(Boolean) : [];
-    const pkgExtras = xs.length ? `<div class="nl-blk"><div class="nl-body nl-list"><p class="nl-subh">Add-ons</p>${xs.map(s => row(s)).join('')}</div></div>` : '';
+    const pkgExtras = xs.length && NL.cats ? catCard(NL.addCat, row) : xs.length ? `<div class="nl-blk"><div class="nl-body nl-list"><p class="nl-subh">Add-ons</p>${xs.map(s => row(s)).join('')}</div></div>` : '';
     const tb = (k, label, n) => `<button type="button" role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" onclick="kv.nlTab('${k}')">${label}${t !== k && n ? ` (${n})` : ''}</button>`;
     return `<section class="sec nl"><div class="nl-tabs" role="tablist">${tb('pkg', 'Packages', nP)}${tb('alc', 'Individual Services', nA)}</div>
     ${t === 'pkg' ? pk.map(pkgCard).join('') + pkgExtras : alcCards}</section>
