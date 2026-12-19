@@ -1375,7 +1375,7 @@ html[data-look~=navy] .nl .nl-blk.dim{opacity:.5;filter:none}
 /* Category cards (Dec 19), modeled on River City Stills: photo banner with a white title, navy card,
    short line, checkbox rows with name, price and description. To undo: delete this block and NL.cats in app.js. */
 html[data-look~=clean] .nl .nl-cat{overflow:hidden}
-html[data-look~=clean] .nl .nl-cat .nl-ban,html[data-look~=clean] .nl .nl-cat .nl-ban.sm{position:relative;height:150px;padding:0;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+html[data-look~=clean] .nl .nl-cat .nl-ban,html[data-look~=clean] .nl .nl-cat .nl-ban.sm{position:relative;height:150px;padding:0;background-image:var(--bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
 html[data-look~=clean] .nl .nl-cat .nl-ban::after{display:block;content:"";position:absolute;inset:0;background:linear-gradient(to top,#1f3c66 0%,rgba(31,60,102,.7) 30%,rgba(31,60,102,0) 75%)}
 html[data-look~=clean] .nl .nl-cat .nl-ban.sm b{position:absolute;left:20px;right:20px;bottom:12px;z-index:1;color:#fff;font:800 clamp(26px,7vw,32px)/1.05 var(--bf);letter-spacing:-.01em;text-shadow:0 2px 8px rgba(0,0,0,.35)}
 html[data-look~=clean] .nl .nl-cat .nl-list{padding:14px 20px 16px}

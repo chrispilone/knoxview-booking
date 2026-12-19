@@ -548,7 +548,7 @@ function nlTidy(last) {
   const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
   NL.oneOf.forEach(x => { if (x !== keep) S.items.delete(x); });
 }
-const nlBan = (img, title, badge = '', sm, sub = '') => `<div class="nl-ban${sm ? ' sm' : ''}" style="background-image:url('/img/svc/${img}.jpg')"><b>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</b>${badge ? `<em>${esc(badge)}</em>` : ''}</div>`;
+const nlBan = (img, title, badge = '', sm, sub = '') => `<div class="nl-ban${sm ? ' sm' : ''}" style="background-image:url('/img/svc/${img}.jpg');--bg:url('/img/svc/${img}.jpg')"><b>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</b>${badge ? `<em>${esc(badge)}</em>` : ''}</div>`;
 const nlBar = t => `<h3 class="nl-bar"><span>${esc(t)}</span></h3>`;
 const nlSizeLine = () => { const z = tierNow(); if (!z) return ''; const l = z.t.label || ''; return z.kind === 'home' ? (z.idx === 0 ? `Up to ${l.replace(/^0–/, '').replace(/ sq ft$/i, '')} Sq Ft` : l.replace(/\+ sq ft$/i, '+ Sq Ft').replace(/ sq ft$/i, ' Sq Ft')) : l.replace(/acres/i, 'Acres'); };
 // Dec 19: Individual Services and the package Add-ons as photo-banner category cards (modeled on River City Stills):
