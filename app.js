@@ -556,7 +556,7 @@ const nlSizeLine = () => { const z = tierNow(); if (!z) return ''; const l = z.t
 // photo with the title on it, a short line, then checkbox rows with name, price and description. To undo: delete NL.cats.
 NL.cats = [
   { title: 'Photography', img: 'photos', sub: 'Bright, true-to-life listing photos', ids: [NL.PHOTO] },
-  { title: 'Video', img: 'reels', sub: 'Vertical video made for social media', ids: [NL.AFR] },
+  { title: 'Video', img: 'reels', sub: 'Vertical video made for social media', ids: [NL.SMR, NL.AFR] },
   { title: 'Virtual Tours', img: 'tours', sub: 'Let buyers walk through from anywhere', ids: [NL.ZIL] },
 ];
 NL.addCat = { title: 'Add-Ons', img: 'addons', sub: 'Extras that help a listing stand out', ids: NL.EXTRAS };
@@ -598,7 +598,7 @@ function vNL(inline) {
   // Dec 11: one À La Carte card again (was split into Photography / Drone / Twilight / Video / 3D Tours / Powerful Add-Ons cards).
   // The package-only extras appear at the bottom of the card once a package or Photography is picked.
   const alcCards = land ? '' // Dec 13: no À La Carte for land (was one À La Carte Services card from alacarte())
-    : (() => { const main = [NL.PHOTO, NL.ZIL, NL.AFR].map(svc) /* Dec 18 (later): Social Media Reel removed again; earlier Dec 18 it was back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = []; /* Dec 18 (8am): no add-ons in Individual Services; they only show under the packages once one is picked. Was: (S.pkg && !land ? false : S.pkg || S.items.has(NL.PHOTO)) ? NL.EXTRAS.map(svc).filter(Boolean) : [] */ // Dec 18: with a package, add-ons show under the packages instead
+    : (() => { const main = [NL.PHOTO, NL.ZIL, NL.SMR, NL.AFR].map(svc) /* Dec 23: Social Media Reel back at $250; Premium Reel renamed Agent Brand Reel */ /* Dec 18 (later): Social Media Reel removed again; earlier Dec 18 it was back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = []; /* Dec 18 (8am): no add-ons in Individual Services; they only show under the packages once one is picked. Was: (S.pkg && !land ? false : S.pkg || S.items.has(NL.PHOTO)) ? NL.EXTRAS.map(svc).filter(Boolean) : [] */ // Dec 18: with a package, add-ons show under the packages instead
       if (!land && NL.cats) return NL.cats.map(c => catCard(c, row)).join(''); // Dec 19: River City-style category cards. To undo: delete NL.cats
       return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'Individual Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
   // Dec 18: listing form gets a Packages | Individual Services switch (S.nlTab, default 'pkg'); land keeps the old bars
