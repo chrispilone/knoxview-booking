@@ -80,7 +80,7 @@ const vFormPick = () => multiForm() ? `<div class="of-pick"><label for="ofSel">O
     <span class="of-sel"><select id="ofSel" onchange="kv.setForm(this.value)">${formOpts().map(o => `<option value="${esc(o.id)}"${o.id === S.form ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}</select></span></div>` : '';
 // Package versions (Dec 17): one card; a checkbox inside it switches to the other row. Each version is its own package row,
 // so the invoice shows one line at that version's price. To undo: empty this object and set the version row public=false.
-const PKG_VARS = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': { id: '5d0329ed-0600-4ccf-aed9-8307780de1b4', label: 'With Premium Reel' } }; // Social Media → Social Media (with Premium Reel)
+const PKG_VARS = {}; // Dec 23: off, replaced by the $75 Agent on Camera add-on (NL.adds). Was { '5d0329ed-225f-4ccf-aed9-8307780de1b4': { id: '5d0329ed-0600-4ccf-aed9-8307780de1b4', label: 'With Premium Reel' } }
 const isVarRow = id => Object.values(PKG_VARS).some(v => v.id === id);
 const packages = () => S.services.filter(s => s.kind === 'package' && !isVarRow(s.id) && (isCustom() || (s.category === 'land') === isLand())).sort((a, b) => a.sort_order - b.sort_order);
 const LAND_SKIP = /zillow|3d tour|twilight/i; // home-only services hidden for land
@@ -492,7 +492,7 @@ document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 
 const isNL = () => !isCustom() && (S.ptype === 'home' || isLand());
 const NL = {
   order: ['97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc', '94746844-85a6-4d63-afbb-f53f4169a794'], // Essentials, Zillow 3D, Social Media, Premium, Luxury (Dec 16)
-  hide: ['94746844-85a6-4d63-afbb-f53f4169a794'], // Dec 21: Base, Zillow 3D, Social Media, Premium; Luxury hidden. Was ['5d0329ed-225f-4ccf-aed9-8307780de1b4', '94746844-...'] — Dec 18 (later): Base, Pro (was Zillow 3D), Premium; Social Media, Luxury hidden. Earlier Dec 18 Zillow 3D was hidden too. Was [] — Dec 16 (later): Social Media package back (was hidden: '5d0329ed-225f-4ccf-aed9-8307780de1b4'). Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
+  hide: ['94746844-85a6-4d63-afbb-f53f4169a794', '5d0329ed-0600-4ccf-aed9-8307780de1b4'], // Dec 23: old Social Media (with Premium Reel) row hidden too. Dec 21: Base, Zillow 3D, Social Media, Premium; Luxury hidden. Was ['5d0329ed-225f-4ccf-aed9-8307780de1b4', '94746844-...'] — Dec 18 (later): Base, Pro (was Zillow 3D), Premium; Social Media, Luxury hidden. Earlier Dec 18 Zillow 3D was hidden too. Was [] — Dec 16 (later): Social Media package back (was hidden: '5d0329ed-225f-4ccf-aed9-8307780de1b4'). Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
   img: { '271ce816-6215-4ead-b063-d4ae920276bc': 'premium', '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'zillow', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'essentials', '94746844-85a6-4d63-afbb-f53f4169a794': 'twilight' },
   PHOTO: 'b3a5ad0b-4116-46e9-88cb-bb3d3edc84d9', DRONE: '4f9fc78e-74dd-45e6-9c6a-78006ecce230', TWI: '23ccadd2-6247-4314-8547-b7259fc395c2',
   ZIL: 'd38d658b-032e-4c65-9d42-1086804b9804', MAT: '49a33ac7-237a-4183-8084-e1fcbac94adc',
@@ -503,7 +503,7 @@ const NL = {
 NL.alc = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.TWI]; // Matterport removed Dec 6; Drone Photos added Dec 7; Social Media Reel removed Dec 8
 // "reg." price = the package's parts at à la carte prices (Photography, Drone Photos, tour, reel)
 NL.parts = {
-  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR],
+  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR], // Dec 23: Premium $650 has the Social Media Reel (was NL.AFR at $750)
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.SMR], // Social Media $500 has the Social Media Reel (Dec 17)
   '5d0329ed-0600-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.AFR], // Social Media (with Premium Reel) $600
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.PHOTO, NL.DRONE, NL.ZIL],
@@ -511,7 +511,8 @@ NL.parts = {
 };
 // Add-ons shown inside each package's card once it's picked (Dec 8 scroll layout).
 // The package extras (3D Floor Plan, Community Photos, Virtual Staging) moved to the Powerful Add-Ons card below.
-NL.adds = {}; // Dec 11: no add-ons inside packages. To bring them back, delete this line and the "Off" below.
+NL.CAM = 'c7a50075-1223-4ccf-aed9-8307780de1b4'; // Agent on Camera, $75 flat (Dec 23): only with the two packages that have a reel
+NL.adds = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.CAM], '271ce816-6215-4ead-b063-d4ae920276bc': [NL.CAM] }; // Was {} (Dec 11: no add-ons inside packages). Older list is in "Off" below.
 NL.addsOff = {
   '271ce816-6215-4ead-b063-d4ae920276bc': [NL.TWI], // Premium
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.ZIL, NL.TWI], // Media
@@ -531,13 +532,13 @@ NL.sections = [
 NL.LREEL = '1242b821-3ce2-4843-9124-f9b0f70d9e91'; // land-only Premium Reel row ($295; the listing one is $350)
 NL.landAdds = [NL.EXTRAS[1], NL.LREEL]; // Community Photos, Premium Reel
 // Line under the package name on its banner (Dec 16: package renamed Branding, then back to Social Media in booking_services)
-NL.sub = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Agent on Camera', // Dec 18: subtle lines under Base, Pro, Premium
+NL.sub = { // Dec 23: Social Media's 'Agent on Camera' line removed (it's now a paid add-on). Dec 18: subtle lines under Base, Pro, Premium
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Essential Listing Media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Enhanced Visibility and a Boost Online', '271ce816-6215-4ead-b063-d4ae920276bc': 'Maximum Exposure, Premium Marketing' };
 NL.badge = { '271ce816-6215-4ead-b063-d4ae920276bc': 'Recommended' };
 NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
 // // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
 NL.EXTRAS.push(NL.TWI); // Dec 16: Twilight Photos is an add-on (with a package or Photography), no longer in À La Carte
-NL.pkgOnly = [NL.UP, ...NL.EXTRAS, NL.LREEL]; // Dec 16: Social Media Reel bookable on its own again (was in this list)
+NL.pkgOnly = [NL.UP, ...NL.EXTRAS, NL.LREEL, NL.CAM]; // Dec 16: Social Media Reel bookable on its own again (was in this list)
 // One reel per order: the two reels and the upgrade exclude each other
 NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
@@ -603,7 +604,7 @@ function vNL(inline) {
   // Dec 18: listing form gets a Packages | Individual Services switch (S.nlTab, default 'pkg'); land keeps the old bars
   const tabs = !land && alcCards;
   if (tabs) {
-    const t = S.nlTab === 'alc' ? 'alc' : 'pkg', ex = new Set(NL.EXTRAS), nP = S.pkg ? 1 + [...S.items].filter(id => ex.has(id)).length : 0, nA = [...S.items].filter(id => !S.pkg || !ex.has(id)).length;
+    const t = S.nlTab === 'alc' ? 'alc' : 'pkg', ex = new Set([...NL.EXTRAS, NL.CAM]), nP = S.pkg ? 1 + [...S.items].filter(id => ex.has(id)).length : 0, nA = [...S.items].filter(id => !S.pkg || !ex.has(id)).length;
     // Dec 18 (later): once a package is picked, the Add-ons list sits under the package cards (not in Individual Services)
     const xs = S.pkg ? NL.EXTRAS.map(svc).filter(Boolean) : [];
     const pkgExtras = xs.length && NL.cats ? catCard(NL.addCat, row) : xs.length ? `<div class="nl-blk"><div class="nl-body nl-list"><p class="nl-subh">Add-ons</p>${xs.map(s => row(s)).join('')}</div></div>` : '';
