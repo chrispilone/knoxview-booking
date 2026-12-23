@@ -511,7 +511,7 @@ NL.parts = {
 };
 // Add-ons shown inside each package's card once it's picked (Dec 8 scroll layout).
 // The package extras (3D Floor Plan, Community Photos, Virtual Staging) moved to the Powerful Add-Ons card below.
-NL.CAM = 'c7a50075-1223-4ccf-aed9-8307780de1b4'; // Agent on Camera, $75 flat (Dec 23): only with the two packages that have a reel
+NL.CAM = 'c7a50075-1223-4ccf-aed9-8307780de1b4'; // Agent Intro (first called Agent on Camera), $75 flat (Dec 23): only with the two packages that have a reel
 NL.adds = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.CAM], '271ce816-6215-4ead-b063-d4ae920276bc': [NL.CAM] }; // Was {} (Dec 11: no add-ons inside packages). Older list is in "Off" below.
 NL.addsOff = {
   '271ce816-6215-4ead-b063-d4ae920276bc': [NL.TWI], // Premium
@@ -591,7 +591,7 @@ function vNL(inline) {
       <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>
       ${ex ? `<div class="nl-body nl-exw"><button type="button" class="nl-ex" onclick="kv.lbPhoto('${p.id}',0)">See example →</button></div>` : ''}
       ${varRow}
-      ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, land ? s.name : 'Add ' + s.name, true)).join('')}</div></div>` : ''}
+      ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, s.name, true)).join('')}</div></div>` : ''}
       </div>`;
   };
   // Land keeps one À La Carte card; listing media gets the split cards (Dec 8)

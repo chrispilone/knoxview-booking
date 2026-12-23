@@ -1369,6 +1369,11 @@ html[data-look~=navy] .nl .nl-box{border-color:rgba(231,237,246,.75);background:
 html[data-look~=navy] .nl .nl-row.on .nl-box{background:#fff;border-color:#fff}
 html[data-look~=navy] .nl .nl-row.on .nl-box svg{stroke:#1f3c66}
 
+/* Dec 23: add-on strip inside a picked package (Agent Intro) on the navy card; was white text on a near-white strip */
+html[data-look~=navy] .nl .nl-adds{background:rgba(255,255,255,.07);border-top-color:rgba(140,166,204,.35);padding:12px 20px 14px;border-radius:0 0 14px 14px}
+html[data-look~=navy] .nl .nl-adds p{color:#bccadc}
+html[data-look~=navy] .nl .nl-adds .nl-row{border-top-color:rgba(140,166,204,.25);align-items:center;gap:12px}
+html[data-look~=navy] .nl .nl-adds .nl-n,html[data-look~=navy] .nl .nl-adds .nl-p{font-size:17px}
 html[data-look~=navy] .nl .nl-blk.sel{border-color:#8ca6cc;box-shadow:0 0 0 2px #8ca6cc,0 10px 26px rgba(31,60,102,.2)}
 html[data-look~=navy] .nl .nl-blk.dim{opacity:.5;filter:none}
 
