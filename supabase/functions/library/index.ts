@@ -83,7 +83,7 @@ async function caller(req: Request) {
 }
 
 /* ---------- data ---------- */
-const BCOLS = 'id, number, status, source, imported_at, spiro_links, address, unit, city, state, paid, require_payment, invoice, dropbox_path, dropbox_photos_dir, dropbox_plans_dir, spiro_order_id, media_store, videos, tour_url, public_token, agent_id';
+const BCOLS = 'id, number, status, source, imported_at, spiro_links, extra_tours, address, unit, city, state, paid, require_payment, invoice, dropbox_path, dropbox_photos_dir, dropbox_plans_dir, spiro_order_id, media_store, videos, tour_url, public_token, agent_id';
 async function booking(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) throw new Bad('Which order?');
   const { data } = await admin.from('bookings').select(BCOLS).eq('id', id).maybeSingle();
@@ -113,6 +113,12 @@ async function newJob(bid: string, kind: string, state: any, total: number, by: 
   kick(data.id);
   return data.id as string;
 }
+// What the client can see, kept on the order so HQ's lists and the portal don't have to read every file
+async function syncCounts(bid: string) {
+  const c: Record<string, number> = { photo: 0, floorplan: 0, file: 0 };
+  for (const i of await itemsOf(bid)) if (!i.hidden && (i.key_web || i.key_full)) c[i.kind] = (c[i.kind] || 0) + 1;
+  await admin.from('bookings').update({ media_counts: c }).eq('id', bid);
+}
 async function saveJob(id: string, patch: any) { await admin.from('media_jobs').update({ ...patch, updated_at: now() }).eq('id', id); }
 // zips: one queued/running job per order is enough (it re-checks the fingerprint when it finishes)
 async function queueZips(bid: string, by: string | null = null, keepCover = false) {
@@ -137,6 +143,7 @@ async function runJob(jobId: string) {
     else if (job.kind === 'zip') finished = await stepZip(job, b, more);
     if (finished) {
       await saveJob(jobId, { status: 'done', done: job.total || job.done, state: job.state, report: job.report ?? null });
+      await syncCounts(b.id);
       const keep = !!job.state?.keepCover;
       if (job.kind !== 'zip') await queueZips(b.id, null, keep);
       else if (job.state?.again) await queueZips(b.id, null, keep);
@@ -290,7 +297,7 @@ async function planSpiro(b: any, spiroId: string) {
   const spiroCounts = {
     photos: photos.length, photosShown: photos.filter((p: any) => p.displayPageActive !== false).length, photosHidden: photos.filter((p: any) => p.displayPageActive === false).length,
     floorplans: plans.filter((p: any) => p.displayPageActive !== false).length, files: files.filter((p: any) => p.displayPageActive !== false).length,
-    videos: vids.length, tours: tourUrls.length, fullResolutionLinks: photos.filter((p: any) => p.image?.highResolutionUrl).length,
+    videos: vids.length, tours: new Set(tourUrls).size, fullResolutionLinks: photos.filter((p: any) => p.image?.highResolutionUrl).length,
   };
   // links back to the original: Spiro's property page (branded / unbranded) and the original Dropbox folder (found, never created)
   const folder = b.dropbox_path || await findSpiroFolder(o).catch(e => { console.error('spiro folder', String(e)); return null; });
@@ -353,6 +360,8 @@ async function stepSpiro(job: any, b: any, more: () => boolean) {
   const spiroVids = (st.vids ?? []).flatMap((v: any) => [v.brandedUrl && { url: vim(v.brandedUrl), label: 'Branded' }, v.unbrandedUrl && { url: vim(v.unbrandedUrl), label: 'Unbranded' }]).filter(Boolean);
   if (!((b.videos as any[]) ?? []).length && spiroVids.length) patch.videos = spiroVids;
   if (!b.tour_url && st.tourUrls?.length) patch.tour_url = st.tourUrls[0];
+  const extra = [...new Set(st.tourUrls ?? [])].filter(u => u !== (patch.tour_url || b.tour_url));
+  if (extra.length && !((b.extra_tours as any[]) ?? []).length) patch.extra_tours = extra;
   if (Object.keys(patch).length) { await admin.from('bookings').update({ ...patch, updated_at: now() }).eq('id', b.id); Object.assign(b, patch); }
   // match report: Spiro vs HQ
   const items = (await itemsOf(b.id)).filter(i => i.source === 'spiro');
@@ -361,7 +370,7 @@ async function stepSpiro(job: any, b: any, more: () => boolean) {
     floorplans: items.filter(i => i.kind === 'floorplan' && !i.hidden).length, files: items.filter(i => i.kind === 'file' && !i.hidden).length,
     // videos: each Spiro video whose link is on the order (branded, or unbranded when that's all it has)
     videos: (st.vids ?? []).filter((v: any) => ((b.videos as any[]) ?? []).some((x: any) => x?.url && [v.brandedUrl, v.unbrandedUrl].filter(Boolean).map(vim).includes(x.url))).length,
-    tours: b.tour_url ? 1 : 0,
+    tours: new Set([b.tour_url, ...((b.extra_tours as any[]) ?? [])].filter(Boolean)).size,
   };
   const sp = st.spiroCounts, keys = ['photos', 'photosShown', 'photosHidden', 'floorplans', 'files', 'videos', 'tours'];
   const px = st.px as number[][], avg = (a: number[]) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
@@ -604,6 +613,28 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
   try {
     if (!R2.r2Configured()) throw new Bad('R2 is not set up (R2_* secrets are missing).', 503);
+    // One file added in HQ: POST ?upload=<order id>&kind=photo|floorplan&name=…  form fields web + thumb (photos) or full (floor plans).
+    // It goes through this function, so it doesn't depend on the bucket's browser access rules.
+    const q = new URL(req.url).searchParams;
+    if (q.get('upload')) {
+      const me = await caller(req), b = await booking(q.get('upload')!); needR2(b);
+      const fd = await req.formData(), get = async (k: string) => { const f = fd.get(k); return f instanceof File && f.size ? new Uint8Array(await f.arrayBuffer()) : null; };
+      const name = clean(String(q.get('name') || '')).slice(0, 140), kind = /\.pdf$/i.test(name) ? 'file' : q.get('kind') === 'floorplan' ? 'floorplan' : 'photo';
+      if (!name || !PLAN.test(name)) throw new Bad('That file type can\'t be added. Use JPG, PNG, WEBP or PDF.');
+      const web = await get('web'), thumb = await get('thumb'), full = await get('full');
+      if (kind === 'photo' ? !web : !full) throw new Bad('The file did not arrive. Please try again.');
+      const items = await itemsOf(b.id), same = items.find(i => i.kind === kind && lc(i.name) === lc(name) && !i.hidden); // same name: replaces it in place
+      const id = crypto.randomUUID();
+      const row: any = { id, booking_id: b.id, kind, name, source: 'hq_upload', archive_status: 'n/a', hidden: false, updated_at: now(), created_at: same?.created_at || now(),
+        position: same ? same.position : Math.max(-1, ...items.filter(i => i.kind === kind).map(i => i.position)) + 1 };
+      if (web) { const px = pixelSize(web); row.key_web = keyFor(b.id, id, 'web'); row.size_web = web.length; row.crc_web = R2.crc32(web); if (px) { row.width = px.w; row.height = px.h; } await R2.put(row.key_web, web, 'image/jpeg'); }
+      if (thumb) { row.key_thumb = keyFor(b.id, id, 'thumb'); row.size_thumb = thumb.length; await R2.put(row.key_thumb, thumb, 'image/jpeg'); }
+      if (full && kind !== 'photo') { row.key_full = keyFor(b.id, id, 'full', fullExt(row)); row.size_full = full.length; row.crc_full = R2.crc32(full); row.type_full = typeOf(name); await R2.put(row.key_full, full, row.type_full); }
+      const { error } = await admin.from('media_items').insert(row); if (error) throw new Error(error.message);
+      if (same) await admin.from('media_items').update({ hidden: true, updated_at: now() }).eq('id', same.id);
+      await syncCounts(b.id); await queueZips(b.id, me.id);
+      return json(req, { ok: true, id, replaced: !!same });
+    }
     const body = await req.json().catch(() => ({}));
     const me = await caller(req);
     const a = String(body.action || '');
@@ -762,7 +793,7 @@ Deno.serve(async (req) => {
     if (a === 'remove' || a === 'restore') {
       const ids = ((body.ids as string[]) ?? []).filter(x => /^[0-9a-f-]{36}$/i.test(x));
       await admin.from('media_items').update({ hidden: a === 'remove', updated_at: now() }).eq('booking_id', b.id).in('id', ids);
-      await queueZips(b.id, me.id);
+      await syncCounts(b.id); await queueZips(b.id, me.id);
       return json(req, { ok: true });
     }
     if (a === 'reorder') {

@@ -49,8 +49,9 @@ export async function r2Delivery(b: any, items: any[], zips: any[], locked: bool
       view: await sign({ src: 'url', url: await presign('GET', web, 13 * 3600), v: 'preview', name, ...wm }), web: null, high: null, edit: it.edit_type || null });
     else photos.push({ id: it.id, name, label, edit: it.edit_type || null,
       thumb: await presign('GET', thumb, s), view: await presign('GET', web, s),
-      web: await downloadUrl(web, webName, s), webName,
-      high: it.key_full ? await downloadUrl(it.key_full, name, s) : null, highName: it.key_full ? name : null,
+      // single downloads go through the `media` function: phones fetch them for "Save to Camera Roll", which needs its open CORS
+      web: await sign({ src: 'r2', key: web, name: webName, dl: 1 }, LINK_HOURS), webName,
+      high: it.key_full ? await sign({ src: 'r2', key: it.key_full, name, dl: 1 }, LINK_HOURS) : null, highName: it.key_full ? name : null,
       size_web: it.size_web || null, size_full: it.size_full || null });
   }
   const fp = visible(items, 'floorplan');
@@ -60,11 +61,11 @@ export async function r2Delivery(b: any, items: any[], zips: any[], locked: bool
     floorplans.push({ id: it.id, name,
       thumb: img ? (locked ? await sign({ src: 'url', url: await presign('GET', img, 13 * 3600), v: 'thumb', name, ...wm }) : await presign('GET', img, s)) : null,
       view: img ? (locked ? await sign({ src: 'url', url: await presign('GET', key, 13 * 3600), v: 'preview', name, ...wm }) : await presign('GET', key, s)) : null,
-      web: null, high: locked ? null : await downloadUrl(key, name, s) });
+      web: null, high: locked ? null : await sign({ src: 'r2', key, name, dl: 1 }, LINK_HOURS) });
   }
   for (const it of visible(items, 'file')) {
     const name = fileName(b, it.name);
-    files.push({ id: it.id, name, high: locked ? null : await downloadUrl(it.key_full || it.key_web, name, s) });
+    files.push({ id: it.id, name, high: locked ? null : await sign({ src: 'r2', key: it.key_full || it.key_web, name, dl: 1 }, LINK_HOURS) });
   }
   if (!locked && ph.length) {
     const z: any = { full: null, web: null, preparing: false };

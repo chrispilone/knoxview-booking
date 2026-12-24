@@ -19,8 +19,9 @@ async function hmac(data: string) {
 }
 // v: thumb (640px), preview (1024px, for the photo viewer), web (2048px), high (original). wm: burn in the PREVIEW watermark.
 // src dbxp = a file (or, with v=zip, a folder) by its path in the connected Dropbox account.
+// src r2 = a file in HQ's own storage (Media Library on R2), by its key.
 // src zipb = every photo of an order (bid), in the Media Library order, zipped with numbered names (see galleryName).
-export type MediaRef = { src: 'dbx' | 'dbxp' | 'vimeo' | 'url' | 'zipb'; link?: string; path?: string; vid?: string; url?: string; bid?: string; v?: 'thumb' | 'preview' | 'web' | 'high' | 'zip'; name?: string; dl?: 1; wm?: 1; pub?: 1 }; // pub: public property website file (cacheable)
+export type MediaRef = { src: 'dbx' | 'dbxp' | 'vimeo' | 'url' | 'zipb' | 'r2'; key?: string; link?: string; path?: string; vid?: string; url?: string; bid?: string; v?: 'thumb' | 'preview' | 'web' | 'high' | 'zip'; name?: string; dl?: 1; wm?: 1; pub?: 1 }; // pub: public property website file (cacheable)
 
 /* ---------- the order's photo gallery (Media Library order = what the client sees and downloads) ---------- */
 // bookings.photo_files is one ordered list: Dropbox photos {name, path, size} and photos uploaded in HQ

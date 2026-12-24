@@ -495,6 +495,8 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const { data: set } = await admin.from('booking_settings').select('*').eq('id', 1).single();
 
+    // Turned off Dec 2026: this import wrote to Dropbox. Spiro orders now come in through the `library` function's queue (HQ's own storage).
+    if (body.action === 'spiro_import' || body.action === 'spiro_pull') throw new Bad('The old Spiro Import is turned off. Spiro orders now come in through the Media Library import.', 410);
     if (body.action === 'spiro_import') {
       if (!body.payload?.order?.identity?.orderId) throw new Bad('Spiro order data is missing.');
       return json(req, await spiroImport(set, body.payload));

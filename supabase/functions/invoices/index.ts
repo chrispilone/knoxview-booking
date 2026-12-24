@@ -61,9 +61,11 @@ async function stripe(path: string, live: boolean, body?: Record<string, unknown
 }
 
 /* ---------------- data ---------------- */
-const COLS = 'id, number, order_no, coupon_code, coupon_discount, status, address, unit, city, state, zip, items, subtotal, discount, tax, total, credit_applied, paid, paid_at, paid_method, payment_status, payment_option, stripe_payment_intent_id, stripe_livemode, stripe_customer_id, shoot_start, created_at, invoice_sent_at, invoice_due_at, client_name, client_email, client_phone, cover_url, marketing_url, require_payment, public_token, invoice, kind, session_type';
+const COLS = 'id, source, number, order_no, coupon_code, coupon_discount, status, address, unit, city, state, zip, items, subtotal, discount, tax, total, credit_applied, paid, paid_at, paid_method, payment_status, payment_option, stripe_payment_intent_id, stripe_livemode, stripe_customer_id, shoot_start, created_at, invoice_sent_at, invoice_due_at, client_name, client_email, client_phone, cover_url, marketing_url, require_payment, public_token, invoice, kind, session_type';
 // invoice = false: placed in HQ with "Create an invoice? No", so it isn't listed, payable or shareable as an invoice
-const isInvoice = (b: any) => b.invoice !== false && b.status !== 'cancelled' && !(b.status === 'requested' && b.payment_status === 'unpaid');
+// Old orders imported from Spiro that are still unpaid there are left out for clients (not listed, not payable) until Chris decides, so nobody pays twice
+const oldUnpaid = (b: any) => b.source === 'spiro' && !b.paid;
+const isInvoice = (b: any) => b.invoice !== false && !oldUnpaid(b) && b.status !== 'cancelled' && !(b.status === 'requested' && b.payment_status === 'unpaid');
 const dueOf = (b: any) => b.paid ? 0 : Math.max(0, r2(+b.total - +(b.credit_applied || 0)));
 function shape(b: any) {
   const invDate = b.invoice_sent_at || b.created_at;
@@ -391,7 +393,7 @@ Deno.serve(async (req) => {
       const want = Array.isArray(body.numbers) ? body.numbers.map(Number).filter(Boolean) : [];
       if (!want.length) throw new UserError('Invoice not found', 404);
       const { data } = await admin.from('bookings').select(COLS).eq('agent_id', agent.id).eq('paid', false).in('number', want);
-      const list = (data ?? []).filter(b => b.status !== 'cancelled');
+      const list = (data ?? []).filter(b => b.status !== 'cancelled' && !oldUnpaid(b));
       await applyCredits(agent.id, list);
       return json(req, { credits: await creditBalance(agent.id), invoices: list.map(shape) });
     }

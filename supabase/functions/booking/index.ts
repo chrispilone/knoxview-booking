@@ -483,14 +483,17 @@ async function deliveryFor(agent: any, key: string) {
       websites: b && b.websites_enabled !== false ? (() => { const u = b.site_slug ? `https://listing.knoxview.com/${b.site_slug}` : null;
         return [{ label: 'Branded Property Website', url: gate(u), soon: !u, preview: !!u },
           { label: 'Unbranded Property Website (MLS)', url: gate(u && u + '/mls'), soon: !u }]; })() : [],
-      tour: b?.tour_url ? { url: gate(b.tour_url) } : null, marketing: b?.marketing_url ? { url: gate(b.marketing_url) } : null,
+      tour: b?.tour_url ? { url: gate(b.tour_url), more: locked ? [] : ((b.extra_tours as any[]) ?? []).filter(u => /^https:\/\//.test(u || '') && u !== b.tour_url) } : null, marketing: b?.marketing_url ? { url: gate(b.marketing_url) } : null,
       photos, folders, videos, floorplans,
       setup: { dropbox: dropboxConfigured(), vimeo: vimeoConfigured() },
     };
 }
 const amountDue = (b: any) => Math.max(0, Math.round((+b.total - +(b.credit_applied || 0)) * 100) / 100);
+// Old orders imported from Spiro that are still unpaid there: never payable here (they'd be paid twice), until Chris decides
+const oldUnpaid = (b: any) => b.source === 'spiro' && !b.paid;
 async function payFor(b: any) { // Stripe payment for an unpaid order (portal, share link or payment link). Charges what's due after any account credit.
   if (b.paid) return { alreadyPaid: true };
+  if (oldUnpaid(b)) throw new UserError('This order can\'t be paid online. Please call or text 865-855-5669 with any questions.', 409);
   const bl = !!b.stripe_livemode, cents = Math.round(amountDue(b) * 100);
   if (cents < 50) throw new UserError('Nothing is due on this invoice.');
   const piId = b.stripe_payment_intent_id;
@@ -622,13 +625,13 @@ async function handle(req: Request) {
       if (!b || b.status === 'cancelled' || !b.agent_id) throw new UserError(gone, 404);
       if (action === 'share-meta') { // link previews (iMessage, social): address + cover photo only
         const pic = ((b.media_files as any[]) ?? []).find(f => f?.kind === 'photo' && /^https:\/\//.test(f.preview || f.url || ''));
-        const g0 = galleryEntries(b)[0], v = [g0?.path || g0?.url || '', b.media_title, b.address, b.city].join('|');
+        const g0 = galleryEntries(b)[0], v = [b.media_store === 'r2' ? b.cover_url : '', g0?.path || g0?.url || '', b.media_title, b.address, b.city].join('|');
         let h = 0; for (const c of v) h = (h * 31 + c.charCodeAt(0)) | 0;
         return json(req, { address: b.address + (b.unit ? ', ' + b.unit : ''), city: b.city || '', state: b.state || '', title: (b.media_title || '').trim() || null,
           cover: /^https:\/\//.test(b.cover_url || '') ? b.cover_url : pic ? (pic.preview || pic.url) : null,
           image: `${MEDIA_BASE}?og=${b.public_token}&v=${(h >>> 0).toString(36)}` }); // branded preview image (media function)
       }
-      if ((action === 'share-pay' || action === 'share-invoice') && b.invoice === false) throw new UserError('This order has no invoice. Nothing is due. Call or text 865-855-5669 with any questions.', 404);
+      if ((action === 'share-pay' || action === 'share-invoice') && (b.invoice === false || oldUnpaid(b))) throw new UserError('This order has no invoice. Nothing is due. Call or text 865-855-5669 with any questions.', 404);
       if (action === 'share-pay') return json(req, await payFor(b));
       if (action === 'share-invoice') { // the payment link page (/pay/<token>): invoice summary, no sign-in
         const { data: ag } = await admin.from('agents').select('full_name, brokerage, team_name').eq('id', b.agent_id).maybeSingle();
@@ -661,7 +664,7 @@ async function handle(req: Request) {
     if (action === 'portal') {
       const { data: agent } = await admin.from('agents').select('id, full_name, email, phone, brokerage').eq('auth_user_id', user.id).maybeSingle();
       if (!agent) return json(req, { agent: null, bookings: [], listings: [] });
-      const { data: bks } = await admin.from('bookings').select('id, number, order_no, status, address, unit, city, state, zip, media_title, items, total, paid, paid_at, payment_status, payment_option, shoot_start, project_ids, cover_url, created_at, photos_url, photo_files, floorplan_files, videos, tour_url, floorplan_url, website_url, media_files, require_payment, invoice, site_slug, websites_enabled, site_views, kind, session_type')
+      const { data: bks } = await admin.from('bookings').select('id, number, order_no, status, address, unit, city, state, zip, media_title, items, total, paid, paid_at, payment_status, payment_option, shoot_start, project_ids, cover_url, created_at, photos_url, photo_files, floorplan_files, videos, tour_url, floorplan_url, website_url, media_files, require_payment, invoice, site_slug, websites_enabled, site_views, kind, session_type, source, media_store, media_counts')
         .eq('agent_id', agent.id).neq('status', 'cancelled').order('shoot_start', { ascending: false }).limit(200);
       // deliveries made outside the portal (HQ / Spiro era) for this client, not tied to a portal booking
       const { data: own } = await admin.from('projects').select('id, name, address, city, media, status, dropbox_url, vimeo_url, delivered_at, created_at, parent_project_id')
@@ -678,10 +681,11 @@ async function handle(req: Request) {
         });
         // delivery links set on the booking in HQ count as delivered media too
         // (only true/false flags reach the client here; real file links come from the delivery page's signed links)
-        if (b.photos_url || ((b.photo_files as any[]) ?? []).length || ((b.media_files as any[]) ?? []).some(f => (f?.kind || 'photo') === 'photo')) media.push({ name: 'Photos', media: 'photo', delivered: true, deliveredAt: null, dropbox: b.paid || b.require_payment === false ? 'delivery' : null, vimeo: null });
+        const mc = b.media_store === 'r2' ? (b.media_counts as any) || {} : null;
+        if (mc ? mc.photo > 0 : b.photos_url || ((b.photo_files as any[]) ?? []).length || ((b.media_files as any[]) ?? []).some(f => (f?.kind || 'photo') === 'photo')) media.push({ name: 'Photos', media: 'photo', delivered: true, deliveredAt: null, dropbox: b.paid || b.require_payment === false ? 'delivery' : null, vimeo: null });
         for (const v of ((b.videos as any[]) ?? []).filter(v => v?.url)) media.push({ name: v.label || 'Video', media: 'video', delivered: true, deliveredAt: null, dropbox: null, vimeo: b.paid || b.require_payment === false ? 'delivery' : null });
-        const extras = !!(b.tour_url || b.floorplan_url || ((b.floorplan_files as any[]) ?? []).length || (b.site_slug && b.websites_enabled !== false));
-        const out = { ...b, project_ids: undefined, photos_url: undefined, photo_files: undefined, floorplan_files: undefined, videos: undefined, tour_url: undefined, floorplan_url: undefined, website_url: undefined, media_files: undefined, media, hasDelivery: media.some((m: any) => m.delivered) || extras };
+        const extras = !!(b.tour_url || mc?.floorplan || mc?.file || b.floorplan_url || ((b.floorplan_files as any[]) ?? []).length || (b.site_slug && b.websites_enabled !== false));
+        const out = { ...b, project_ids: undefined, photos_url: undefined, photo_files: undefined, floorplan_files: undefined, videos: undefined, tour_url: undefined, floorplan_url: undefined, website_url: undefined, media_files: undefined, source: undefined, media_store: undefined, media_counts: undefined, nopay: oldUnpaid(b), media, hasDelivery: media.some((m: any) => m.delivered) || extras };
         return { ...out, require_payment: undefined, locked: out.hasDelivery && !b.paid && b.require_payment !== false };
       });
       // group outside deliveries by address into one listing each

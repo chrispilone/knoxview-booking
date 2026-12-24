@@ -8,6 +8,7 @@
 //     src zipb:  every photo of an order (bid) in the Media Library order, as one zip with numbered names (001-003-<address>.jpg)
 // The browser can fetch these (CORS open) to hand files to the share sheet ("Save Video" / "Save Images").
 import { verify, dropboxStream, dropboxPathStream, dropboxFiles, cleanDropboxLink, vimeoInfo, pickPhoneMp4, safeName, galleryEntries, galleryName, galleryAddress } from './lib.ts';
+import * as R2 from '../library/r2.ts';
 import { Image, TextLayout } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 
 // Before payment, photos are served with the PREVIEW watermark burned in (can't be removed by saving the image).
@@ -109,10 +110,17 @@ function shade() { // dark at the bottom and left, where the text sits; the phot
     for (let x = 0; x < OG_W; x++) { const a = Math.min(.9, b + .22 * Math.pow(1 - x / OG_W, 2)), i = (y * OG_W + x) * 4; px[i] = 9; px[i + 1] = 13; px[i + 2] = 22; px[i + 3] = Math.round(a * 255); } }
   return (SHADE = g);
 }
+// Orders on the R2 Media Library: the first photo the client sees
+async function r2First(b: any): Promise<string | null> {
+  if (b.media_store !== 'r2') return null;
+  const q = await fetch(`${SB_URL}/rest/v1/media_items?booking_id=eq.${b.id}&kind=eq.photo&hidden=is.false&order=position,created_at&limit=1&select=key_web,key_full`, { headers: sbHeaders });
+  const it = (await q.json().catch(() => []))?.[0]; return it?.key_web || it?.key_full || null;
+}
 async function photoBytes(b: any): Promise<Uint8Array | null> {
-  const g = galleryEntries(b)[0];
+  const g = galleryEntries(b)[0], rk = await r2First(b);
   let r: Response | null = null;
-  if (g?.kind === 'dbx') r = await dropboxPathStream(g.path!, 'web');
+  if (rk) r = await R2.get(rk);
+  else if (g?.kind === 'dbx') r = await dropboxPathStream(g.path!, 'web');
   else if (g) r = await ownFetch(g.web || g.url!);
   else if (/^https:\/\//.test(b.cover_url || '')) r = await ownFetch(b.cover_url);
   else if (b.photos_url) { const link = cleanDropboxLink(b.photos_url), f = ((await dropboxFiles(link).catch(() => null)) ?? []).find(f => f.kind === 'image'); if (f) r = await dropboxStream(link, f.path, 'web'); }
@@ -147,11 +155,11 @@ async function renderOg(b: any) {
 }
 async function ogResponse(token: string, head: boolean) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) return err('Not found', 404);
-  const q = await fetch(`${SB_URL}/rest/v1/bookings?public_token=eq.${token}&select=id,status,address,unit,city,state,media_title,cover_url,photos_url,photo_files,media_files`, { headers: sbHeaders });
+  const q = await fetch(`${SB_URL}/rest/v1/bookings?public_token=eq.${token}&select=id,status,address,unit,city,state,media_title,cover_url,photos_url,photo_files,media_files,media_store`, { headers: sbHeaders });
   const b = (await q.json().catch(() => []))?.[0];
   if (!b || b.status === 'cancelled') return err('Not found', 404);
   const g = galleryEntries(b)[0];
-  const sig = JSON.stringify([OG_VER, g?.path || g?.url || b.cover_url || b.photos_url || '', b.media_title, b.address, b.unit, b.city, b.state]);
+  const sig = JSON.stringify([OG_VER, (await r2First(b)) || g?.path || g?.url || b.cover_url || b.photos_url || '', b.media_title, b.address, b.unit, b.city, b.state]);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(sig)))).slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
   const key = `${token}/${hash}.jpg`, url = `${SB_URL}/storage/v1/object/share-previews/${key}`;
   const headers = { ...CORS, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' };
@@ -190,6 +198,8 @@ Deno.serve(async (req) => {
       const f = pickPhoneMp4(info?.download);
       if (!f) return err('This video is not available to download yet. Please call 865-855-5669.', 404);
       up = await fetch(f.link); type = 'video/mp4'; name = name.replace(/\.[^.]+$/, '') + '.mp4';
+    } else if (ref.src === 'r2' && ref.key) { // HQ's own storage
+      up = await R2.get(ref.key);
     } else if (ref.src === 'zipb' && ref.bid) { // the whole gallery, in order, with numbered names
       const q = await fetch(`${SB_URL}/rest/v1/bookings?id=eq.${encodeURIComponent(ref.bid)}&select=id,address,unit,photo_files,media_files,paid,require_payment`, { headers: { Authorization: `Bearer ${SB_KEY}`, apikey: SB_KEY } });
       const b = (await q.json().catch(() => []))?.[0];

@@ -1830,8 +1830,9 @@ function dPlans(d) {
   return (files.length ? dGrid({ ...d, floorplans: files }, 'floorplans') : '') +
     links.map(f => `<a class="btn o" style="margin-top:12px" href="${esc(f.open)}" target="_blank" rel="noopener">${ic(I.ext, 16)} Open Floor Plan</a>`).join('');
 }
-function dTour(d) {
-  const u = d.tour.url;
+const tourSite = u => /zillow/i.test(u) ? 'Zillow 3D Tour' : /matterport/i.test(u) ? 'Matterport Tour' : /visithome/i.test(u) ? 'Interactive Floor Plan Tour' : '3D Tour';
+const dTour = d => { const all = [d.tour.url, ...(d.tour.more || [])]; return all.map(u => (all.length > 1 ? `<h3 style="margin:18px 2px 10px">${tourSite(u)}</h3>` : '') + dTourOne(u)).join(''); };
+function dTourOne(u) {
   if (!u) return `<p class="hint" style="margin:14px 2px">${ic(I.lock, 14)} Your 3D tour unlocks after payment.</p>`;
   const embed = /matterport|zillow|cupix|iguide|my\.matterport/i.test(u);
   return `<div class="dl-player">${embed ? `<iframe src="${esc(u)}" allow="fullscreen; xr-spatial-tracking" allowfullscreen loading="lazy" title="3D tour"></iframe>` : `<div class="dl-ph-empty">${ic(I.cube, 44)}</div>`}</div>
@@ -1986,7 +1987,7 @@ Object.assign(window.kv, {
       <dl class="review">${l.date ? `<dt>${b ? 'Shoot' : 'Date'}</dt><dd>${esc(new Date(l.date).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', ...(b ? { hour: 'numeric', minute: '2-digit' } : {}) }))}</dd>` : ''}
         ${b ? `<dt>Services</dt><dd>${(b.items || []).map(i => `<div class="line"><span>${esc(i.name)}</span><span>${money(i.price)}</span></div>`).join('')}<div class="tot"><span>Total</span><span>${money(b.total)}</span></div></dd>` : ''}
         <dt>Media</dt><dd>${media}</dd></dl>
-      <div class="nav"><button class="btn o" onclick="kv.closeModal()">Close</button>${b && !b.paid ? `<button class="btn" onclick="kv.closeModal();kv.payBooking('${b.id}')">Pay ${money(b.total)}</button>` : ''}</div></div></div>`;
+      <div class="nav"><button class="btn o" onclick="kv.closeModal()">Close</button>${b && !b.paid && !b.nopay ? `<button class="btn" onclick="kv.closeModal();kv.payBooking('${b.id}')">Pay ${money(b.total)}</button>` : ''}</div></div></div>`;
   },
   // open / close a profile section in place (no re-render, so unsaved typing stays)
   async setNotify(k, on) {

@@ -63,6 +63,16 @@ const money = (v: string) => /^\$?\s*[\d,]+(\.\d{1,2})?$/.test(v.trim()) ? '$' +
 const FOREVER = 4102444800; // 2100-01-01
 const permExp = (size?: number) => FOREVER + (Number(size) || 0) % 1000000;
 
+// Orders on the R2 Media Library (media_store = 'r2'): photos and floor plans come from media_items, with the same kind of permanent links
+const isR2 = (b: any) => b.media_store === 'r2';
+async function r2Items(b: any) {
+  const { data, error } = await admin.from('media_items').select('id, kind, name, position, key_web, key_full, size_web, size_full').eq('booking_id', b.id).eq('hidden', false).order('position').order('created_at');
+  if (error) throw new Error(error.message);
+  return (data ?? []).filter(i => i.key_web || i.key_full);
+}
+const r2Link = (i: any, full = false) => { const key = (full ? i.key_full || i.key_web : i.key_web || i.key_full); return sign({ src: 'r2', key, name: i.name, pub: 1 }, 0, permExp(full ? i.size_full || i.size_web : i.size_web || i.size_full)); };
+const toursOf = (b: any) => [...new Set([b.tour_url, ...((b.extra_tours as any[]) ?? [])].filter(u => /^https:\/\//.test(u || '')))] as string[];
+
 async function whoCanEdit(req: Request, b: any) {
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   const { data: u } = jwt.split('.').length === 3 ? await admin.auth.getUser(jwt) : { data: null };
@@ -83,7 +93,8 @@ async function page(b: any, mls: boolean) {
   const s = siteOf(b);
   // Dropbox photos come in as Dropbox's 2048px web rendition (~1 MB instead of a ~10 MB original): plenty for any screen
   const sizes = new Map(((b.photo_files as any[]) ?? []).map(f => [f?.path || f?.url, f?.size]));
-  const photos = await Promise.all(galleryEntries(b).map(async f => f.kind === 'dbx'
+  const r2 = isR2(b) ? await r2Items(b) : null;
+  const photos = r2 ? await Promise.all(r2.filter(i => i.kind === 'photo').map(async i => ({ u: await r2Link(i) }))) : await Promise.all(galleryEntries(b).map(async f => f.kind === 'dbx'
     ? { u: await sign({ src: 'dbxp', path: f.path, v: 'web', name: f.name, pub: 1 }, 0, permExp(sizes.get(f.path))) }
     : { u: await sign({ src: 'url', url: f.url!, v: 'high', name: f.name, pub: 1 }, 0, permExp(String(f.url).length)) }));
   // videos: the MLS page shows unbranded cuts (and never one labelled branded); the branded page prefers branded cuts
@@ -100,8 +111,9 @@ async function page(b: any, mls: boolean) {
       poster: info?.pictures?.base_link ? String(info.pictures.base_link).replace(/(\?|$)/, '_1920x1080$1') : null, portrait: info ? (info.height || 0) > (info.width || 0) : false });
   }
   const plans: any[] = [];
-  for (const f of ((b.floorplan_files as any[]) ?? []).filter(f => f?.path)) plans.push({ name: f.name, pdf: /\.pdf$/i.test(f.name), u: await sign({ src: 'dbxp', path: f.path, v: 'high', name: f.name, pub: 1 }, 0, permExp(f.size)) });
-  for (const f of ((b.media_files as any[]) ?? []).filter(f => f?.kind === 'floorplan' && /^https:/.test(f.url || ''))) plans.push({ name: f.name || 'Floor plan', pdf: /\.pdf$/i.test(f.name || f.url), u: await sign({ src: 'url', url: f.url, v: 'high', name: f.name || 'floor-plan', pub: 1 }, 0, permExp(String(f.url).length)) });
+  if (r2) for (const i of r2.filter(i => i.kind === 'floorplan' || (i.kind === 'file' && /\.pdf$/i.test(i.name)))) plans.push({ name: i.name, pdf: /\.pdf$/i.test(i.name), u: await r2Link(i, true) });
+  else for (const f of ((b.floorplan_files as any[]) ?? []).filter(f => f?.path)) plans.push({ name: f.name, pdf: /\.pdf$/i.test(f.name), u: await sign({ src: 'dbxp', path: f.path, v: 'high', name: f.name, pub: 1 }, 0, permExp(f.size)) });
+  if (!r2) for (const f of ((b.media_files as any[]) ?? []).filter(f => f?.kind === 'floorplan' && /^https:/.test(f.url || ''))) plans.push({ name: f.name || 'Floor plan', pdf: /\.pdf$/i.test(f.name || f.url), u: await sign({ src: 'url', url: f.url, v: 'high', name: f.name || 'floor-plan', pub: 1 }, 0, permExp(String(f.url).length)) });
   let agent = null;
   if (!mls && b.agent_id) {
     const { data: a } = await admin.from('agents').select('full_name, first_name, last_name, email, phone, brokerage, team_name, photo_url, brand_logo_url, logo_url, website_url, company_id').eq('id', b.agent_id).maybeSingle();
@@ -114,7 +126,7 @@ async function page(b: any, mls: boolean) {
   return {
     slug: b.site_slug, mls, template: s.template, title: s.title, subtitle: s.subtitle, description: s.description, facts,
     address: { line: galleryAddress(b), city: b.city || '', state: b.state || '', zip: b.zip || '', full: [galleryAddress(b), b.city, [b.state, b.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') },
-    photos, videos, tour: b.tour_url || null, floorplans: plans, agent, views: b.site_views || 0,
+    photos, videos, tour: toursOf(b)[0] || null, tours: toursOf(b), floorplans: plans, agent, views: b.site_views || 0,
     links: { branded: `${SITE_BASE}/${b.site_slug}`, mls: `${SITE_BASE}/${b.site_slug}/mls` },
   };
 }
@@ -126,8 +138,8 @@ async function page(b: any, mls: boolean) {
 //   kit-save { bookingId, hidden: [template keys] } (HQ only): Reels hidden from the client
 const KIT_PHOTOS = 10;
 async function kit(b: any, staff: boolean) {
-  const s = siteOf(b), gal = galleryEntries(b);
-  const ready = b.kind !== 'branding' && b.status === 'completed' && gal.length >= 3;
+  const s = siteOf(b), r2 = isR2(b) ? (await r2Items(b)).filter(i => i.kind === 'photo') : null, gal = r2 ? [] : galleryEntries(b);
+  const ready = b.kind !== 'branding' && b.status === 'completed' && (r2 ?? gal).length >= 3;
   const locked = !(b.paid || b.require_payment === false);
   const settings = { hidden: Array.isArray(b.kit?.hidden) ? b.kit.hidden : [] };
   const fact = (k: string, icon: string) => s.facts.find((f: any) => f.show !== false && f.value && (f.k === k || f.icon === icon))?.value || '';
@@ -137,7 +149,7 @@ async function kit(b: any, staff: boolean) {
     price: price ? money(price) : '', beds: fact('beds', 'bed'), baths: fact('baths', 'bath'), size: fact('size', 'size'), agent: null as any, photos: [] as any[] };
   if (!ready || (locked && !staff)) return base;
   const sizes = new Map(((b.photo_files as any[]) ?? []).map(f => [f?.path || f?.url, f?.size]));
-  base.photos = await Promise.all(gal.slice(0, KIT_PHOTOS).map(async f => f.kind === 'dbx'
+  base.photos = r2 ? await Promise.all(r2.slice(0, KIT_PHOTOS).map(async i => ({ u: await r2Link(i) }))) : await Promise.all(gal.slice(0, KIT_PHOTOS).map(async f => f.kind === 'dbx'
     ? { u: await sign({ src: 'dbxp', path: f.path, v: 'web', name: f.name, pub: 1 }, 0, permExp(sizes.get(f.path))) }
     : { u: await sign({ src: 'url', url: f.url!, v: 'high', name: f.name, pub: 1 }, 0, permExp(String(f.url).length)) }));
   if (b.agent_id) {
