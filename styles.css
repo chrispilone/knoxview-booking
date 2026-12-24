@@ -3,7 +3,7 @@
   --primary:#1d3250;--headline:#1f3c66;--body:#44546b;--accent:#8ca6cc;--slate:#5f7389;
   --pale:#e7edf6;--bg:#f5f4f0;--surface:#fff;--line:#dfe3ea;--ok:#2f7a55;
   --r-btn:8px;--r-field:8px;--r-box:12px;
-  --hf:'Cormorant Garamond',Georgia,serif;--bf:'Figtree',system-ui,sans-serif;
+  --hf:'Cormorant Garamond',Georgia,serif;--bf:'Inter',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--body);font-family:var(--bf);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -521,7 +521,7 @@ img{max-width:100%}
 body.landing #landing{display:block}
 body.landing .top,body.landing #main,body.landing .bar,body.landing .sheet{display:none!important}
 .lp{--ink:#1f3c66;--night:#1d3250;--soft:#44546b;--mute:#7f8a99;--rule:#8ca6cc;--paper:#f5f4f0;--line:#dfe3e8;
-  min-height:100vh;min-height:100dvh;display:flex;background:var(--paper);color:var(--ink);font-family:'Figtree','Segoe UI',system-ui,sans-serif}
+  min-height:100vh;min-height:100dvh;display:flex;background:var(--paper);color:var(--ink);font-family:'Inter','Segoe UI',system-ui,sans-serif}
 .lp-main{flex:1;min-width:0;padding-bottom:40px}
 .lp-in{max-width:520px;margin:0 auto;padding:0 20px}
 .lp-top{background:var(--night);color:#e7edf6}
@@ -1219,3 +1219,174 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 /* Package add-on drop-down: opens under the picked package (Base) */
 .pkg-add{grid-column:1/-1;margin:-2px 0 6px;padding:10px 0 2px;animation:exIn .28s ease-out}
 .pkg-add .row{padding:12px 16px}
+/* ===== Package-card layout (Dec 5, 2026): default order form, Listing and Land Media (app.js vNL) ===== */
+.nl{max-width:540px}
+.nl-g{font-family:var(--hf);font-size:24px;font-weight:600;color:var(--headline);margin:22px 0 2px}
+.nl-g:first-child{margin-top:4px}
+.nl-gd{font-size:13.5px;color:var(--slate);margin:0 0 10px}
+.nl-blk{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;transition:box-shadow .15s,border-color .15s}
+.nl-blk.sel{border-color:var(--primary);box-shadow:0 0 0 1.5px var(--primary),0 6px 18px rgba(29,50,80,.12)}
+.nl-ban{position:relative;aspect-ratio:5/2;background:#e9ecf0 center/cover no-repeat}
+.nl-ban b{position:absolute;left:0;right:0;top:0;padding:7px 10px 6px;background:rgba(255,255,255,.88);color:var(--primary);font:700 clamp(17px,5vw,22px)/1.1 var(--hf);text-transform:uppercase;letter-spacing:.1em;text-align:center}
+.nl-ban em{position:absolute;bottom:8px;left:8px;font:600 10.5px var(--bf);font-style:normal;text-transform:uppercase;letter-spacing:.08em;background:var(--primary);color:#fff;padding:3px 8px;border-radius:20px}
+.nl-body{padding:10px 14px 8px}
+.nl .nl-h{font:600 21px/1.15 var(--hf);color:var(--headline);margin:0 0 4px;text-transform:none;letter-spacing:0}
+.nl-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;text-align:left;background:none;border:0;padding:7px 0;min-height:40px;font:inherit;color:inherit;cursor:pointer}
+.nl-row:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.nl-row[aria-disabled="true"]{cursor:default}
+.nl-box{width:20px;height:20px;border:1.5px solid #b3bdcb;border-radius:5px;display:grid;place-items:center;margin-top:1px;background:#fff}
+.nl-box svg{width:13px;height:13px;stroke:#fff;opacity:0}
+.nl-row.on .nl-box{background:var(--primary);border-color:var(--primary)}.nl-row.on .nl-box svg{opacity:1}
+.nl-n{display:block;font-weight:600;color:var(--headline);font-size:15px}
+.nl-d{display:block;font-size:13px;color:var(--slate);margin-top:1px}
+.nl-p{text-align:right;font-weight:700;color:var(--headline);font-size:15.5px;white-space:nowrap}
+.nl-reg{display:block;font-size:11.5px;font-weight:500;color:var(--slate)}
+.nl-sz{font-size:13px;color:var(--slate);margin:-2px 0 2px 32px}
+.nl-inc{margin:4px 0 4px 32px;padding-left:16px;font-size:13.5px;color:var(--body)}.nl-inc li{margin:1px 0}
+.nl-adds{margin:6px -14px -8px;padding:6px 14px;background:#f6f8fb;border-top:1px solid var(--line)}
+.nl-adds p{margin:4px 0 2px;font:600 11.5px var(--bf);text-transform:uppercase;letter-spacing:.08em;color:var(--slate)}
+.nl-adds .nl-row,.nl-list .nl-row{border-top:1px solid #e9edf2}.nl-adds p+.nl-row,.nl-list .nl-row:first-child{border-top:0}
+/* Dec 5: whole package card is one tap target; other packages dim once one is picked */
+.nl-hit{cursor:pointer;display:block}
+.nl-hit:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.nl-blk.dim{opacity:.5}
+.nl-blk.dim:hover{opacity:.8}
+.nl-addw{padding-top:0}
+.nl-addw .nl-adds{margin-top:0}
+/* Choose your media: a small photo on top of a solid button (selected = navy) */
+.tcards{max-width:540px}
+.tcard{padding:0;border-radius:12px;overflow:hidden;align-items:stretch;gap:0;border:1.5px solid var(--line)}
+.tcard .tc-img{aspect-ratio:auto;height:64px;margin:0}
+.tcard .tc-img .tick{display:none}
+.tcard .tc-n{display:block;padding:12px 10px;text-align:center;font-weight:600;font-size:15px;color:var(--headline);background:#fff;transition:background .15s,color .15s}
+.tcard.sel{border-color:var(--primary);box-shadow:none}
+.tcard.sel .tc-n{background:var(--primary);color:#fff}
+.nl-adds p.nl-more{margin:6px 0 4px;font:400 12.5px var(--bf);text-transform:none;letter-spacing:0;color:var(--slate)}
+/* Dec 6: package add-ons compact; descriptions small and light */
+.nl-adds .nl-row{padding:5px 0;min-height:36px}
+.nl-adds .nl-n{font-size:14px}
+.nl-adds .nl-d{font-size:11.5px;color:#8a97a8;margin-top:0;line-height:1.3}
+.nl-adds .nl-p{font-size:14px}
+
+/* ---- Scroll layout (Dec 8, 2026): navy section bars, photo banners with the title on the photo, split À La Carte cards.
+   To undo the look only: delete this block. ---- */
+.nl-bar{display:flex;align-items:center;gap:12px;margin:22px 0 6px;padding:11px 16px;background:var(--primary);color:#fff;border-radius:10px;font:600 13.5px var(--bf);letter-spacing:.2em;text-transform:uppercase;text-align:center}
+.nl-bar:first-child{margin-top:4px}
+.nl-bar::before,.nl-bar::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.45)}
+.nl-ban{aspect-ratio:auto;height:170px}
+.nl-ban.sm{height:120px}
+.nl-ban::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(12,20,34,.72),rgba(12,20,34,.15) 60%,rgba(12,20,34,0))}
+.nl-ban b{top:auto;bottom:12px;left:16px;right:16px;padding:0;background:none;color:#fff;text-align:left;text-transform:none;letter-spacing:0;font:600 clamp(28px,7.5vw,36px)/1.05 var(--hf);z-index:1}
+.nl-ban.sm b{font-size:clamp(24px,6.5vw,30px)}
+.nl-ban em{top:10px;bottom:auto;left:auto;right:10px;z-index:1;background:#E8D3A8;color:var(--primary)}
+.nl-save{display:block;font-size:12px;font-weight:600;color:#2F6B3F}
+.nl-inc{columns:2;column-gap:22px}.nl-inc li{break-inside:avoid}
+@media(max-width:360px){.nl-inc{columns:1}}
+.nl-exw{padding-top:0;padding-bottom:10px}
+.nl-ex{background:none;border:0;padding:4px 0 0 32px;font:600 13px var(--bf);color:var(--primary);text-decoration:underline;cursor:pointer}
+.nl-lock{margin:6px 0 4px;padding:9px 12px;background:#f3f5f8;border-radius:8px;font-size:13px;color:var(--slate)}
+.nl-row.lock{opacity:.55;cursor:default}
+
+/* Tighter package cards (Dec 11). To undo the look: delete this block. */
+.nl-blk .nl-hit .nl-body{padding:8px 14px 4px}
+.nl-hit .nl-row{padding:2px 0;min-height:0;align-items:center}
+.nl-inc{margin:2px 0 2px;padding-left:18px;font-size:13.5px;line-height:1.35}
+.nl-exw{padding-top:0;padding-bottom:8px}
+.nl-ex{padding-left:18px}
+.nl-ban{height:150px}
+
+/* One À La Carte card (Dec 11) */
+.nl-list .nl-subh{margin:10px 0 2px;padding-top:8px;border-top:1px solid var(--line);font:600 11.5px var(--bf);text-transform:uppercase;letter-spacing:.08em;color:var(--slate)}
+.nl-list .nl-subh+.nl-row{border-top:0}
+
+/* Smaller package banners, one-line inclusions (Dec 11). To undo the look: delete this block. */
+.nl-hit .nl-ban:not(.sm){height:112px}
+.nl-hit .nl-ban:not(.sm) b{font-size:clamp(24px,6.5vw,30px);bottom:9px}
+.nl-inc li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Subtle dash before each package inclusion (Dec 11) */
+.nl-inc{list-style:none;padding-left:0}
+.nl-inc li::before{content:"–";margin-right:6px;color:var(--slate);opacity:.6}
+
+/* Dec 16: line under a package name on its banner (Branding: Agent on Camera) */
+.nl-ban b small{display:block;margin-top:4px;font:600 12.5px/1.2 var(--bf);letter-spacing:.08em;text-transform:uppercase;opacity:.92}
+
+/* Subtle package lines (Dec 18) */
+.nl-ban b small{font:400 13px/1.3 var(--bf);letter-spacing:.01em;text-transform:none;opacity:.8;margin-top:5px}
+
+/* Packages | Individual Services switch (Dec 18) */
+.nl-tabs{display:grid;grid-template-columns:1fr 1fr;margin:4px 0 6px;border:1.5px solid var(--primary);border-radius:10px;overflow:hidden;background:#fff}
+.nl-tabs button{all:unset;box-sizing:border-box;cursor:pointer;padding:11px 6px;text-align:center;font:600 clamp(11px,3.2vw,13.5px)/1.2 var(--bf);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;color:var(--primary);background:#fff}
+.nl-tabs button.on{background:var(--primary);color:#fff}
+.nl-tabs button:focus-visible{outline:2px solid var(--primary);outline-offset:-4px}
+
+/* White fade banners (Dec 18): photos fade to white, navy title. To undo: delete this block. */
+.nl .nl-ban:not(.sm){height:132px}
+.nl .nl-ban.sm{height:110px}
+.nl .nl-ban::after{background:linear-gradient(to top,#fff 0%,rgba(255,255,255,.94) 34%,rgba(255,255,255,.35) 72%,rgba(255,255,255,0))}
+.nl .nl-ban b{color:var(--primary)}
+.nl .nl-ban b small{color:var(--slate);opacity:1}
+
+/* Clean cards (Dec 18). No photos; big name, tagline, price with struck "reg." price, simple bullets.
+   To undo: delete this block. */
+html[data-look~=clean] .nl .nl-blk{overflow:visible;position:relative;border:1px solid #e3e7ee;border-radius:16px;box-shadow:0 1px 2px rgba(29,50,80,.04),0 6px 20px rgba(29,50,80,.05);margin:0 0 22px}
+html[data-look~=clean] .nl .nl-blk.sel{border-color:var(--primary);box-shadow:0 0 0 1.5px var(--primary),0 10px 26px rgba(29,50,80,.12)}
+html[data-look~=clean] .nl .nl-ban,html[data-look~=clean] .nl .nl-ban.sm,html[data-look~=clean] .nl .nl-ban:not(.sm){position:static;height:auto;aspect-ratio:auto;background:none!important;padding:22px 20px 0}
+html[data-look~=clean] .nl .nl-ban::after{display:none}
+html[data-look~=clean] .nl .nl-ban b,html[data-look~=clean] .nl .nl-hit .nl-ban:not(.sm) b,html[data-look~=clean] .nl .nl-ban.sm b{position:static;display:block;padding:0;background:none;color:var(--primary);text-align:left;text-transform:none;letter-spacing:-.02em;font:800 clamp(30px,8.4vw,38px)/1.05 var(--bf)}
+html[data-look~=clean] .nl .nl-ban.sm b{font-size:clamp(24px,6.6vw,30px)}
+html[data-look~=clean] .nl .nl-ban b small{display:block;margin-top:8px;font:400 clamp(15px,4.2vw,17px)/1.35 var(--bf);letter-spacing:0;color:var(--slate);opacity:1;text-transform:none}
+html[data-look~=clean] .nl .nl-ban em{position:absolute;top:-13px;left:18px;right:auto;bottom:auto;z-index:2;background:linear-gradient(#f1d27a,#d9a93a);color:#2a2410;font:700 12px/1 var(--bf);letter-spacing:.02em;text-transform:none;padding:7px 14px;border-radius:999px;box-shadow:0 2px 6px rgba(150,110,20,.25)}
+html[data-look~=clean] .nl .nl-blk .nl-hit .nl-body{padding:16px 20px 18px}
+html[data-look~=clean] .nl .nl-hit .nl-row{grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:start;padding:0}
+html[data-look~=clean] .nl .nl-box{width:22px;height:22px;border-radius:6px;margin-top:3px}
+html[data-look~=clean] .nl .nl-hit .nl-n{font-size:17px;font-weight:700;margin-top:2px}
+html[data-look~=clean] .nl .nl-hit .nl-p{font-size:clamp(22px,6vw,26px);font-weight:600;letter-spacing:-.01em;line-height:1.1}
+html[data-look~=clean] .nl .nl-reg{margin-top:5px;font-size:14px;font-weight:500;color:#b8862b;letter-spacing:0}
+html[data-look~=clean] .nl .nl-reg s{text-decoration-thickness:1.5px}
+html[data-look~=clean] .nl .nl-inc{columns:1;margin:14px 0 0 36px;padding:0;font-size:16px;line-height:1.5;color:#5f6b7c}
+html[data-look~=clean] .nl .nl-inc li{margin:0 0 7px;white-space:normal;overflow:visible;display:flex;gap:12px;align-items:baseline}
+html[data-look~=clean] .nl .nl-inc li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#9aa5b4;opacity:1;margin:0;transform:translateY(-3px)}
+html[data-look~=clean] .nl .nl-list{padding:12px 20px 14px}
+html[data-look~=clean] .nl .nl-blk.dim{opacity:.45;filter:grayscale(.3)}
+
+/* Brand colors on clean cards (Dec 18), from knoxview.com: brand navy #1f3c66, accent blue #8ca6cc, pale #e7edf6, mist #bccadc.
+   Solid brand navy package cards (Dec 18, default) (like the featured card on knoxview.com/packages).
+   To undo: delete this block. */
+html[data-look~=clean]{--primary:#1f3c66;--headline:#1f3c66}
+html[data-look~=clean] .nl .nl-ban em{background:#e7edf6;color:#1f3c66;box-shadow:0 0 0 1px #bccadc;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:10.5px;padding:7px 13px}
+html[data-look~=clean] .nl .nl-reg{color:#5f7389}
+html[data-look~=clean] .nl .nl-inc li::before{background:#8ca6cc}
+
+
+html[data-look~=navy] .nl .nl-blk{border-color:#1f3c66;background:#1f3c66}
+html[data-look~=navy] .nl .nl-ban b,html[data-look~=navy] .nl .nl-hit .nl-ban:not(.sm) b,html[data-look~=navy] .nl .nl-ban.sm b{color:#fff}
+html[data-look~=navy] .nl .nl-ban b small{color:#bccadc}
+html[data-look~=navy] .nl .nl-n,html[data-look~=navy] .nl .nl-p{color:#fff}
+html[data-look~=navy] .nl .nl-d,html[data-look~=navy] .nl .nl-reg{color:#bccadc}
+html[data-look~=navy] .nl .nl-list .nl-row{border-top-color:rgba(140,166,204,.25)}
+html[data-look~=navy] .nl .nl-inc{color:#e7edf6}
+html[data-look~=navy] .nl .nl-box{border-color:rgba(231,237,246,.75);background:transparent}
+html[data-look~=navy] .nl .nl-row.on .nl-box{background:#fff;border-color:#fff}
+html[data-look~=navy] .nl .nl-row.on .nl-box svg{stroke:#1f3c66}
+
+/* Dec 23: add-on strip inside a picked package (Agent Intro) on the navy card; was white text on a near-white strip */
+html[data-look~=navy] .nl .nl-adds{background:rgba(255,255,255,.07);border-top-color:rgba(140,166,204,.35);padding:12px 20px 14px;border-radius:0 0 14px 14px}
+html[data-look~=navy] .nl .nl-adds p{color:#bccadc}
+html[data-look~=navy] .nl .nl-adds .nl-row{border-top-color:rgba(140,166,204,.25);align-items:center;gap:12px}
+html[data-look~=navy] .nl .nl-adds .nl-n,html[data-look~=navy] .nl .nl-adds .nl-p{font-size:17px}
+html[data-look~=navy] .nl .nl-blk.sel{border-color:#8ca6cc;box-shadow:0 0 0 2px #8ca6cc,0 10px 26px rgba(31,60,102,.2)}
+html[data-look~=navy] .nl .nl-blk.dim{opacity:.5;filter:none}
+
+/* Category cards (Dec 19), modeled on River City Stills: photo banner with a white title, navy card,
+   short line, checkbox rows with name, price and description. To undo: delete this block and NL.cats in app.js. */
+html[data-look~=clean] .nl .nl-cat{overflow:hidden}
+html[data-look~=clean] .nl .nl-cat .nl-ban,html[data-look~=clean] .nl .nl-cat .nl-ban.sm{position:relative;height:150px;padding:0;background-image:var(--bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+html[data-look~=clean] .nl .nl-cat .nl-ban::after{display:block;content:"";position:absolute;inset:0;background:linear-gradient(to top,#1f3c66 0%,rgba(31,60,102,.7) 30%,rgba(31,60,102,0) 75%)}
+html[data-look~=clean] .nl .nl-cat .nl-ban.sm b{position:absolute;left:20px;right:20px;bottom:12px;z-index:1;color:#fff;font:800 clamp(26px,7vw,32px)/1.05 var(--bf);letter-spacing:-.01em;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+html[data-look~=clean] .nl .nl-cat .nl-list{padding:14px 20px 16px}
+html[data-look~=clean] .nl .nl-cs{margin:0 0 10px;font-size:15.5px;color:#e7edf6}
+html[data-look~=clean] .nl .nl-cat .nl-row{grid-template-columns:24px minmax(0,1fr) auto;gap:12px;padding:12px 0}
+html[data-look~=clean] .nl .nl-cat .nl-cs+.nl-row{border-top:0;padding-top:4px}
+html[data-look~=clean] .nl .nl-cat .nl-n{font-size:18px;font-weight:700}
+html[data-look~=clean] .nl .nl-cat .nl-p{font-size:18px;font-weight:600}
+html[data-look~=clean] .nl .nl-cat .nl-d{font-size:14.5px;line-height:1.45;margin-top:5px}

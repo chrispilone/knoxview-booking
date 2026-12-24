@@ -1,6 +1,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
 const CFG = window.KV_CONFIG;
+// Dec 18: solid brand-navy package cards (no photos) are the default. To undo: delete this line and the "Brand colors on clean cards" + "Clean cards" blocks at the end of styles.css.
+document.documentElement.dataset.look = 'clean navy';
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -79,7 +81,11 @@ function setForm(id) {
 // "Order Form" dropdown, top of the order form (only for clients with 2+ forms)
 const vFormPick = () => multiForm() ? `<div class="of-pick"><label for="ofSel">Order Form</label>
     <span class="of-sel"><select id="ofSel" onchange="kv.setForm(this.value)">${formOpts().map(o => `<option value="${esc(o.id)}"${o.id === S.form ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}</select></span></div>` : '';
-const packages = () => S.services.filter(s => s.kind === 'package' && (isCustom() || (s.category === 'land') === isLand())).sort((a, b) => a.sort_order - b.sort_order);
+// Package versions (Dec 17): one card; a checkbox inside it switches to the other row. Each version is its own package row,
+// so the invoice shows one line at that version's price. To undo: empty this object and set the version row public=false.
+const PKG_VARS = {}; // Dec 23: off, replaced by the $75 Agent on Camera add-on (NL.adds). Was { '5d0329ed-225f-4ccf-aed9-8307780de1b4': { id: '5d0329ed-0600-4ccf-aed9-8307780de1b4', label: 'With Premium Reel' } }
+const isVarRow = id => Object.values(PKG_VARS).some(v => v.id === id);
+const packages = () => S.services.filter(s => s.kind === 'package' && !isVarRow(s.id) && (isCustom() || (s.category === 'land') === isLand())).sort((a, b) => a.sort_order - b.sort_order);
 const LAND_SKIP = /zillow|3d tour|twilight/i; // home-only services hidden for land
 const alacarte = () => S.services.filter(s => s.kind === 'addon' && s.category !== 'addon' && s.category !== 'reels' && !(isLand() && LAND_SKIP.test(s.name))).sort((a, b) => a.sort_order - b.sort_order);
 // Order page layout "v2" (set per custom page in custom_order_pages.layout): one scrolling page with
@@ -101,17 +107,24 @@ const tierNow = () => {
 };
 // Photo count shown in packages (30+, 40+, 50+ by home size)
 const photoCount = () => { const z = tierNow(); return z?.kind === 'home' && z.t.photos ? z.t.photos : '30+'; };
-const incLabel = i => /^photography$/i.test(i) ? `${photoCount()} photos` : i; // Luxury's "Premium photography" shows no count
+const incLabel = i => /^photography$/i.test(i) ? `${photoCount()} Listing Photos` : i; // Luxury's "Premium photography" shows no count
 // À la carte Photography (25+, 30+, 35+ by home size)
 const alcPhotoCount = () => { const z = tierNow(); return z?.kind === 'home' && z.t.alc_photos ? z.t.alc_photos : '25+'; };
-const covered = () => new Set(S.pkg ? svc(S.pkg)?.covers ?? [] : []);
+// Dec 11: on the default order form nothing is blocked by the package; a service the package covers can be checked again as an extra
+// (charged in full; the server gets extras:true). pkgCovers() is still the package's own list, for the "Also in your package" note.
+const pkgCovers = () => new Set(S.pkg ? svc(S.pkg)?.covers ?? [] : []);
+const covered = () => isNL() ? new Set() : pkgCovers();
 const inCart = () => { const c = new Set(S.items); if (S.pkg) c.add(S.pkg); return c; };
 const anyOf = (list, set) => (list || []).some(x => set.has(x));
 const largeEnabled = () => homeTiers().some(o => +(o.fee || 0) > 0);
 const largeOn = () => { const z = tierNow(); return z?.kind === 'home' && z.idx > 0; };
 const largeVisible = () => largeEnabled() && inCart().size > 0;
 // À la carte price shown to the client: Photography adds the size tier's photo fee on a photos-only order
-const svcPrice = s => +s.price + (!S.pkg && /^photography$/i.test(s.name) ? +(tierNow()?.t?.photo_fee || 0) : 0);
+// Fixed home-size fees for an à la carte service, one per home tier. Must match SVC_SIZE_FEES in booking/index.ts.
+// Matterport 3D Tour (Dec 4, 2026): $250 up to 3,500 · $300 3,500–5,000 · $350 5,000+.
+const SVC_SIZE_FEES = { '49a33ac7-237a-4183-8084-e1fcbac94adc': [0, 50, 100] };
+const svcSizeFee = s => { const z = tierNow(), f = SVC_SIZE_FEES[s.id]; return f && z?.kind === 'home' ? +(f[z.idx] ?? f[f.length - 1]) : 0; };
+const svcPrice = s => +s.price + svcSizeFee(s) + (!S.pkg && /^photography$/i.test(s.name) ? +(tierNow()?.t?.photo_fee || 0) : 0);
 // shown inside package prices: the package's own large-property fee, or the normal one
 const firstStep = () => +(homeTiers().find(o => +(o.fee || 0) > 0)?.fee || 0);
 // Fixed home-size fees for one package, one per home tier (smallest first). Must match PKG_SIZE_FEES in booking/index.ts.
@@ -131,11 +144,13 @@ function lines() {
   // photos-only orders on a bigger home: Photography carries the size fee (no separate size line)
   return out;
 }
+// Bottom bar summary: "Premium + 2 add-ons", "2 services", or "Nothing selected"
+const barSummary = () => { const n = S.items.size, p = S.pkg && svc(S.pkg); if (p) return p.name + (n ? ` + ${n} add-on${n > 1 ? 's' : ''}` : ''); return n ? `${n} service${n > 1 ? 's' : ''}` : 'Nothing selected'; };
 const subTotal = () => lines().reduce((a, l) => a + l.price, 0);
 // Coupon savings on this order (the server works it out again when the order is saved)
 const couponOff = () => { const c = S.cp.applied, st = subTotal(); if (!c || st < c.min_total) return 0; return Math.round(Math.min(st, c.kind === 'percent' ? st * c.value / 100 : c.value) * 100) / 100; };
 const total = () => Math.max(0, Math.round((subTotal() - couponOff()) * 100) / 100);
-const selection = () => ({ packageId: S.pkg, serviceIds: [...S.items], sqftLabel: S.addr.sqftLabel, adu: S.adu, pageId: isCustom() ? PAGE().id : null, coupon: S.cp.applied?.code || null });
+const selection = () => ({ packageId: S.pkg, serviceIds: [...S.items], extras: isNL(), sqftLabel: S.addr.sqftLabel, adu: S.adu, pageId: isCustom() ? PAGE().id : null, coupon: S.cp.applied?.code || null });
 function upsells() {
   const c = inCart(), cov = covered();
   return S.upsells.filter(u => anyOf(u.show_when_any, c) && !anyOf(u.hide_when_any, c) && !cov.has(u.service_id) && svc(u.service_id));
@@ -149,9 +164,11 @@ function cleanup() {
 
 /* ================= actions ================= */
 window.kv = {
-  pickPkg(id) { if (S.pkg && S.pkg !== id) return; S.pkg = S.pkg === id ? null : id; S.pkgPrev = null; cleanup(); render(); },
+  pkgVar(id) { const v = PKG_VARS[id]?.id; if (!v) return; S.pkg = S.pkg === v ? id : v; S.pkgPrev = null; nlTidy(); cleanup(); render(); }, // "With Premium Reel" checkbox
+  pickPkg(id) { if (S.pkg && S.pkg !== id && !isNL()) return; S.pkg = S.pkg === id || S.pkg === PKG_VARS[id]?.id ? null : id; S.pkgPrev = null; nlTidy(); cleanup(); render(); }, // card layout: one tap swaps packages
   pkgAdd(id, preview) { if (preview) { S.pkgPrev = S.pkgPrev || new Set(); S.pkgPrev.has(id) ? S.pkgPrev.delete(id) : S.pkgPrev.add(id); return render(); } kv.toggle(id); },
-  toggle(id) { if (covered().has(id)) return; S.items.has(id) ? S.items.delete(id) : S.items.add(id); cleanup(); render(); },
+  toggle(id) { if (covered().has(id)) return; S.items.has(id) ? S.items.delete(id) : S.items.add(id); nlTidy(id); cleanup(); render(); },
+  nlTab(t) { S.nlTab = t === 'alc' ? 'alc' : 'pkg'; render(); },
   toggleAdu() { S.adu = !S.adu; resetSchedule(); render(); },
   go, pickSlot(start, label) { S.start = start; S.startLabel = label; S.checkout = null; render(); },
   moreSlots() { loadSlots(S.slots.days[S.slots.days.length - 1].date, true); },
@@ -471,9 +488,143 @@ function lbMedia(id, k) {
   else lbOpen(`<div class="lb-tour"><iframe src="${ref}" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowfullscreen title="${esc(cap)}"></iframe></div><div class="lb-cap">${esc(cap)} · drag to look around, tap the circles to move</div>`, 'tour');
 }
 document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 'Escape') lbClose(); if (ev.key === 'ArrowRight') lbStep(1); if (ev.key === 'ArrowLeft') lbStep(-1); });
+// ===== Package-card layout (Dec 5, 2026), modeled on a competitor's order form (cape cod real estate media).
+// Default order form, Listing Media and Land Media (custom pages and STR keep the layout below). To undo: make isNL() return false.
+// One compact card per package: photo collage (img/svc), name, price with the "reg." booked-separately price, size line,
+// inclusions. Picking a package opens its add-ons inside the card. Then one À La Carte Services card.
+const isNL = () => !isCustom() && (S.ptype === 'home' || isLand());
+const NL = {
+  order: ['97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc', '94746844-85a6-4d63-afbb-f53f4169a794'], // Essentials, Zillow 3D, Social Media, Premium, Luxury (Dec 16)
+  hide: ['94746844-85a6-4d63-afbb-f53f4169a794', '5d0329ed-0600-4ccf-aed9-8307780de1b4'], // Dec 23: old Social Media (with Premium Reel) row hidden too. Dec 21: Base, Zillow 3D, Social Media, Premium; Luxury hidden. Was ['5d0329ed-225f-4ccf-aed9-8307780de1b4', '94746844-...'] — Dec 18 (later): Base, Pro (was Zillow 3D), Premium; Social Media, Luxury hidden. Earlier Dec 18 Zillow 3D was hidden too. Was [] — Dec 16 (later): Social Media package back (was hidden: '5d0329ed-225f-4ccf-aed9-8307780de1b4'). Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
+  img: { '271ce816-6215-4ead-b063-d4ae920276bc': 'premium', '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'zillow', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'essentials', '94746844-85a6-4d63-afbb-f53f4169a794': 'twilight' },
+  PHOTO: 'b3a5ad0b-4116-46e9-88cb-bb3d3edc84d9', DRONE: '4f9fc78e-74dd-45e6-9c6a-78006ecce230', TWI: '23ccadd2-6247-4314-8547-b7259fc395c2',
+  ZIL: 'd38d658b-032e-4c65-9d42-1086804b9804', MAT: '49a33ac7-237a-4183-8084-e1fcbac94adc',
+  SMR: 'f8a2d0b3-ca6e-435a-b64c-68947bee57e7', AFR: 'e959603e-2db5-4548-a724-a14f71487a37', UP: '27321e98-b510-4950-9589-82123b9a2dd8', // Social Media Reel, Agent Feature Reel, upgrade SMR → AFR
+  EXTRAS: ['ccbb8503-18b6-4f76-8193-5c7c056c97f0', 'd7f8797f-5243-4de0-b4d0-28d0ce3c6403', '9550aba6-e6a5-4072-8633-00b538039a4b'], // 3D Floor Plan, Community Photos, Virtual Staging (package only)
+};
+// À La Carte card, in order
+NL.alc = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.TWI]; // Matterport removed Dec 6; Drone Photos added Dec 7; Social Media Reel removed Dec 8
+// "reg." price = the package's parts at à la carte prices (Photography, Drone Photos, tour, reel)
+NL.parts = {
+  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR], // Dec 23: Premium $650 has the Social Media Reel (was NL.AFR at $750)
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.SMR], // Social Media $500 has the Social Media Reel (Dec 17)
+  '5d0329ed-0600-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.AFR], // Social Media (with Premium Reel) $600
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.PHOTO, NL.DRONE, NL.ZIL],
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.PHOTO, NL.DRONE],
+};
+// Add-ons shown inside each package's card once it's picked (Dec 8 scroll layout).
+// The package extras (3D Floor Plan, Community Photos, Virtual Staging) moved to the Powerful Add-Ons card below.
+NL.CAM = 'c7a50075-1223-4ccf-aed9-8307780de1b4'; // Agent Intro (first called Agent on Camera), $75 flat (Dec 23): only with the two packages that have a reel
+NL.adds = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.CAM], '271ce816-6215-4ead-b063-d4ae920276bc': [NL.CAM] }; // Was {} (Dec 11: no add-ons inside packages). Older list is in "Off" below.
+NL.addsOff = {
+  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.TWI], // Premium
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.ZIL, NL.TWI], // Media
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.SMR, NL.TWI], // Zillow 3D
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [NL.SMR, NL.ZIL, NL.TWI], // Essentials
+};
+// À La Carte, split into banner cards (Dec 8). Powerful Add-Ons unlock once any package is picked.
+NL.sections = [
+  { title: 'Photography', img: 'photos', ids: [NL.PHOTO] }, // Dec 11: Photo Services split into Photography, Drone Photos, Twilight Photos
+  { title: 'Drone Photos', img: 'land', ids: [NL.DRONE] },
+  { title: 'Twilight Photos', img: 'twilight', ids: [NL.TWI] },
+  { title: 'Video', img: 'reels', ids: [NL.AFR] },
+  { title: '3D Tours', img: 'tours', ids: [NL.ZIL] },
+  { title: 'Powerful Add-Ons', img: 'addons', ids: NL.EXTRAS, pkgOnly: true },
+];
+// Land packages (Dec 13): no À La Carte card; once a land package is picked, its card offers Community Photos and a $295 Premium Reel
+NL.LREEL = '1242b821-3ce2-4843-9124-f9b0f70d9e91'; // land-only Premium Reel row ($295; the listing one is $350)
+NL.landAdds = [NL.EXTRAS[1], NL.LREEL]; // Community Photos, Premium Reel
+// Line under the package name on its banner (Dec 16: package renamed Branding, then back to Social Media in booking_services)
+NL.sub = { // Dec 23: Social Media's 'Agent on Camera' line removed (it's now a paid add-on). Dec 18: subtle lines under Base, Pro, Premium
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Essential Listing Media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Enhanced Visibility and a Boost Online', '271ce816-6215-4ead-b063-d4ae920276bc': 'Maximum Exposure, Premium Marketing' };
+NL.badge = { '271ce816-6215-4ead-b063-d4ae920276bc': 'Recommended' };
+NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
+// // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
+NL.EXTRAS.push(NL.TWI); // Dec 16: Twilight Photos is an add-on (with a package or Photography), no longer in À La Carte
+NL.pkgOnly = [NL.UP, ...NL.EXTRAS, NL.LREEL, NL.CAM]; // Dec 16: Social Media Reel bookable on its own again (was in this list)
+// One reel per order: the two reels and the upgrade exclude each other
+NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
+// Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
+function nlTidy(last) {
+  if (!isNL()) return;
+  const cov = covered(), ok = id => isLand() ? !!S.pkg && NL.landAdds.includes(id) : id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? !!S.pkg && !isLand() /* Dec 18: package only (was also with Photography) */ : (NL.adds[S.pkg] || []).includes(id);
+  for (const id of [...S.items]) if (cov.has(id) || (NL.pkgOnly.includes(id) && !ok(id))) S.items.delete(id);
+  const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
+  NL.oneOf.forEach(x => { if (x !== keep) S.items.delete(x); });
+}
+const nlBan = (img, title, badge = '', sm, sub = '') => `<div class="nl-ban${sm ? ' sm' : ''}" style="background-image:url('/img/svc/${img}.jpg');--bg:url('/img/svc/${img}.jpg')"><b>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</b>${badge ? `<em>${esc(badge)}</em>` : ''}</div>`;
+const nlBar = t => `<h3 class="nl-bar"><span>${esc(t)}</span></h3>`;
+const nlSizeLine = () => { const z = tierNow(); if (!z) return ''; const l = z.t.label || ''; return z.kind === 'home' ? (z.idx === 0 ? `Up to ${l.replace(/^0–/, '').replace(/ sq ft$/i, '')} Sq Ft` : l.replace(/\+ sq ft$/i, '+ Sq Ft').replace(/ sq ft$/i, ' Sq Ft')) : l.replace(/acres/i, 'Acres'); };
+// Dec 19: Individual Services and the package Add-ons as photo-banner category cards (modeled on River City Stills):
+// photo with the title on it, a short line, then checkbox rows with name, price and description. To undo: delete NL.cats.
+NL.cats = [
+  { title: 'Photography', img: 'photos', sub: 'Bright, true-to-life listing photos', ids: [NL.PHOTO] },
+  { title: 'Video', img: 'reels', sub: 'Vertical video made for social media', ids: [NL.SMR, NL.AFR] },
+  { title: 'Virtual Tours', img: 'tours', sub: 'Let buyers walk through from anywhere', ids: [NL.ZIL] },
+];
+NL.addCat = { title: 'Add-Ons', img: 'addons', sub: 'Extras that help a listing stand out', ids: NL.EXTRAS };
+const catCard = (c, row) => { const ss = c.ids.map(svc).filter(Boolean); return ss.length ? `<div class="nl-blk nl-cat">${nlBan(c.img, c.title, '', true)}<div class="nl-body nl-list">${c.sub ? `<p class="nl-cs">${esc(c.sub)}</p>` : ''}${ss.map(s => row(s)).join('')}</div></div>` : ''; };
+function vNL(inline) {
+  const land = isLand(), cov = covered(), byOrder = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
+  const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => byOrder(a.id) - byOrder(b.id) || a.sort_order - b.sort_order);
+  const row = (s, label, isAdd, locked) => {
+    if (!s) return '';
+    const inc = cov.has(s.id) || (s.id === NL.SMR && S.items.has(NL.UP)), on = S.items.has(s.id) || inc; // included: checked, not grayed
+    const d = isAdd ? '' : s.id === NL.PHOTO && !land ? `${alcPhotoCount()} Photos · Basic Floor Plan included` : s.description || '';
+    return `<button type="button" class="nl-row ${on ? 'on' : ''} ${locked ? 'lock' : ''}" ${locked ? '' : `onclick="kv.toggle('${s.id}')"`} aria-pressed="${on}" ${inc || locked ? 'aria-disabled="true"' : ''}>
+      <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${esc(label || s.name)}</span>${d ? `<span class="nl-d">${esc(d)}</span>` : ''}</span>
+      <span class="nl-p">${inc ? 'Included' : (isAdd ? '+' : '') + money(svcPrice(s))}</span></button>`;
+  };
+  const pkgCard = p => {
+    const vr = PKG_VARS[p.id], vs = vr && svc(vr.id), onV = !!vs && S.pkg === vs.id, base = p;
+    if (onV) p = vs; // the picked version sets the price, "reg." price and inclusions; the banner keeps the card's name
+    const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.parts[p.id] || []).map(svc);
+    const varRow = on && vs ? `<div class="nl-body nl-addw"><div class="nl-adds"><button type="button" class="nl-row ${onV ? 'on' : ''}" onclick="kv.pkgVar('${base.id}')" aria-pressed="${onV}">
+      <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${esc(vr.label)}</span></span><span class="nl-p">+${money(+vs.price - +base.price)}</span></button></div></div>` : '';
+    const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
+    const adds = on ? (land ? NL.landAdds : NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id)) : [];
+    const dim = S.pkg && !on ? 'dim' : '', ex = false; // Dec 11: "See example" removed (was !land && EX[p.id])
+    return `<div class="nl-blk ${on ? 'sel' : ''} ${dim}">
+      <div class="nl-hit" role="button" tabindex="0" aria-pressed="${on}" onclick="kv.pickPkg('${base.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kv.pickPkg('${base.id}')}">
+      ${nlBan(land ? 'land' : NL.img[base.id] || 'essentials', base.name, NL.badge[base.id] || base.badge, false, land ? '' : NL.sub[base.id])}
+      <div class="nl-body">
+      <div class="nl-row ${on ? 'on' : ''}">
+        <span class="nl-box">${CHECK}</span><span class="nl-t"><span class="nl-n">${on ? 'Selected' : 'Select'}</span></span>
+        <span class="nl-p">${was(p, sizeAdj(p))}${money(pr)}${reg > pr ? `<span class="nl-reg">reg. <s>${money(reg)}</s></span>` : ''}</span></div>
+      <ul class="nl-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>
+      ${ex ? `<div class="nl-body nl-exw"><button type="button" class="nl-ex" onclick="kv.lbPhoto('${p.id}',0)">See example →</button></div>` : ''}
+      ${varRow}
+      ${adds.length ? `<div class="nl-body nl-addw"><div class="nl-adds"><p>Add to your package</p>${adds.map(s => row(s, s.name, true)).join('')}</div></div>` : ''}
+      </div>`;
+  };
+  // Land keeps one À La Carte card; listing media gets the split cards (Dec 8)
+  // Dec 11: one À La Carte card again (was split into Photography / Drone / Twilight / Video / 3D Tours / Powerful Add-Ons cards).
+  // The package-only extras appear at the bottom of the card once a package or Photography is picked.
+  const alcCards = land ? '' // Dec 13: no À La Carte for land (was one À La Carte Services card from alacarte())
+    : (() => { const main = [NL.PHOTO, NL.ZIL, NL.SMR, NL.AFR].map(svc) /* Dec 23: Social Media Reel back at $250; Premium Reel renamed Agent Brand Reel */ /* Dec 18 (later): Social Media Reel removed again; earlier Dec 18 it was back */ /* Dec 16: Social Media Reel and Drone Photos removed from À La Carte */.filter(Boolean), ext = []; /* Dec 18 (8am): no add-ons in Individual Services; they only show under the packages once one is picked. Was: (S.pkg && !land ? false : S.pkg || S.items.has(NL.PHOTO)) ? NL.EXTRAS.map(svc).filter(Boolean) : [] */ // Dec 18: with a package, add-ons show under the packages instead
+      if (!land && NL.cats) return NL.cats.map(c => catCard(c, row)).join(''); // Dec 19: River City-style category cards. To undo: delete NL.cats
+      return main.length ? `<div class="nl-blk">${nlBan('alacarte', 'Individual Services', '', true)}<div class="nl-body nl-list">${main.map(s => row(s)).join('')}${ext.length ? `<p class="nl-subh">Add-ons</p>${ext.map(s => row(s)).join('')}` : ''}</div></div>` : ''; })();
+  // Dec 18: listing form gets a Packages | Individual Services switch (S.nlTab, default 'pkg'); land keeps the old bars
+  const tabs = !land && alcCards;
+  if (tabs) {
+    const t = S.nlTab === 'alc' ? 'alc' : 'pkg', ex = new Set([...NL.EXTRAS, NL.CAM]), nP = S.pkg ? 1 + [...S.items].filter(id => ex.has(id)).length : 0, nA = [...S.items].filter(id => !S.pkg || !ex.has(id)).length;
+    // Dec 18 (later): once a package is picked, the Add-ons list sits under the package cards (not in Individual Services)
+    const xs = S.pkg ? NL.EXTRAS.map(svc).filter(Boolean) : [];
+    const pkgExtras = xs.length && NL.cats ? catCard(NL.addCat, row) : xs.length ? `<div class="nl-blk"><div class="nl-body nl-list"><p class="nl-subh">Add-ons</p>${xs.map(s => row(s)).join('')}</div></div>` : '';
+    const tb = (k, label, n) => `<button type="button" role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" onclick="kv.nlTab('${k}')">${label}${t !== k && n ? ` (${n})` : ''}</button>`;
+    return `<section class="sec nl"><div class="nl-tabs" role="tablist">${tb('pkg', 'Packages', nP)}${tb('alc', 'Individual Services', nA)}</div>
+    ${t === 'pkg' ? pk.map(pkgCard).join('') + pkgExtras : alcCards}</section>
+    ${inline ? '' : `<div class="nav"><button class="btn o" onclick="kv.go(0)">Back</button><button class="btn" onclick="kv.go(2)" ${inCart().size ? '' : 'disabled'}>Continue to schedule</button></div>`}`;
+  }
+  return `<section class="sec nl">${nlBar('Packages')}
+    ${pk.map(pkgCard).join('')}
+    ${alcCards ? `${nlBar('À La Carte')}${alcCards}` : ''}</section>
+    ${inline ? '' : `<div class="nav"><button class="btn o" onclick="kv.go(0)">Back</button><button class="btn" onclick="kv.go(2)" ${inCart().size ? '' : 'disabled'}>Continue to schedule</button></div>`}`;
+}
 // Custom page price below the normal price: show the normal price crossed out
 const was = (x, add = 0) => isCustom() && +x.list_price > +x.price ? `<s class="was">${money(+x.list_price + add)}</s>` : '';
 function vServices(inline) {
+  if (isNL()) return vNL(inline);
   const cov = covered();
   const pk = packages().map(p => `
     <button class="card round pkg ${S.pkg === p.id ? 'sel' : S.pkg ? 'dim' : ''}" onclick="kv.pickPkg('${p.id}')" aria-pressed="${S.pkg === p.id}" ${S.pkg && S.pkg !== p.id ? 'aria-disabled="true"' : ''}>
@@ -1946,9 +2097,9 @@ function vOne() {
   const size = !S.ptype ? '' : `<section class="o-sec">${oh('o-size', 2, land ? 'Land size' : 'Home size', land ? 'Total acreage' : 'Select a square footage range.')}
     <div class="list">${opts.map(o => `<button class="row ${a.sqftLabel === o.label ? 'sel' : ''}" onclick="kv.size(${esc(JSON.stringify(o.label))})" aria-pressed="${a.sqftLabel === o.label}">
       <span class="box rad">${CHECK}</span><span class="row-t"><span class="row-n">${esc(o.label)}</span></span></button>`).join('')}</div></section>`;
-  const svcs = a.sqftLabel ? `<section class="o-sec">${oh('o-svc', 3, 'Services', land ? 'Choose a land package' : 'Check a package, or pick individual services')}${vServices(true)}</section>` : '';
+  const svcs = a.sqftLabel ? `<section class="o-sec">${oh('o-svc', 3, 'Services', land ? 'Choose a land package' : '')  /* Dec 18: listing subtitle removed (was 'Check a package, or pick individual services') */}${vServices(true)}</section>` : '';
   // Add-ons: listing media only, once a package is picked (services not already in the package)
-  const cov = covered(), inDrop = pkgAddonIds(), adds = !land && S.pkg ? addonList().filter(x => !cov.has(x.id) && !inDrop.has(x.id)) : [];
+  const cov = covered(), inDrop = pkgAddonIds(), adds = !land && S.pkg && !isNL() ? addonList().filter(x => !cov.has(x.id) && !inDrop.has(x.id)) : [];
   const addons = adds.length ? `<section class="o-sec">${oh('o-add', 4, 'Add-ons', `Optional extras for your ${esc(svc(S.pkg).name)} package`)}
     <div class="list">${adds.map(x => { const on = S.items.has(x.id); return `<div class="ad-w ${on ? 'on' : ''}"><button class="row ad ${on ? 'sel' : ''}" onclick="kv.toggle('${x.id}')" aria-pressed="${on}">
       <span class="box">${CHECK}</span><span class="row-t"><span class="row-n">${esc(x.name)}</span></span>
@@ -2144,7 +2295,7 @@ function render() {
   $('sumDesk').innerHTML = vSummary(true);
   $('sumMob').innerHTML = vSummary(false);
   $('barTot').textContent = money(total());
-  $('barSub').textContent = lines().length ? lines().map(l => l.name).join(' · ') : 'Nothing selected';
+  $('barSub').textContent = barSummary(); // Dec 8: short summary ("Premium + 2 add-ons"); was every line joined with " · "
   const nb = $('barNext');
   updBar();
   nb.onclick = () => { const m = nextMissing(); S.checkout ? confirmPay() : m ? document.getElementById(m)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : submitOrder(); };

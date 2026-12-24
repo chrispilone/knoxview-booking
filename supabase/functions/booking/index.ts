@@ -129,7 +129,10 @@ function sizeTier(settings: any, label?: string, adu?: boolean) {
 // Fixed home-size fees for one package, one per home tier (smallest first). Must match PKG_SIZE_FEES in app.js.
 // Base (Nov 25, 2026): $295 under 3,000 · $325 3,000–5,000 · $350 5,000+.
 const PKG_SIZE_FEES: Record<string, number[]> = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 30, 55] };
-type Sel = { packageId?: string | null; serviceIds?: string[]; sqftLabel?: string; adu?: boolean };
+// Fixed home-size fees for an à la carte service, one per home tier. Must match SVC_SIZE_FEES in app.js.
+// Matterport 3D Tour (Dec 4, 2026): $250 up to 3,500 · $300 3,500–5,000 · $350 5,000+.
+const SVC_SIZE_FEES: Record<string, number[]> = { '49a33ac7-237a-4183-8084-e1fcbac94adc': [0, 50, 100] };
+type Sel = { packageId?: string | null; serviceIds?: string[]; sqftLabel?: string; adu?: boolean; extras?: boolean }; // extras: charge services the package already covers (Dec 11 order form)
 function price(cat: Awaited<ReturnType<typeof loadCatalog>>, sel: Sel) {
   const byId = new Map<string, any>(cat.services.map(s => [s.id, s]));
   const pkg = sel.packageId ? byId.get(sel.packageId) : null;
@@ -140,7 +143,7 @@ function price(cat: Awaited<ReturnType<typeof loadCatalog>>, sel: Sel) {
   for (const id of [...new Set(sel.serviceIds ?? [])]) {
     const s = byId.get(id);
     if (!s || s.kind !== 'addon') throw new UserError('One of the selected services is no longer available.');
-    if (covered.has(id)) continue; // already in the package
+    if (covered.has(id) && !sel.extras) continue; // already in the package (unless the order form asks for another one)
     items.push({ id: s.id, name: s.name, kind: 'service', price: +s.price, minutes: s.duration_min });
   }
   if (!items.length) throw new UserError('Choose a package or at least one service.');
@@ -153,7 +156,9 @@ function price(cat: Awaited<ReturnType<typeof loadCatalog>>, sel: Sel) {
     if (fixed) fee = +(fixed[tier!.idx] ?? fixed[fixed.length - 1]);
     else if (tier!.kind === 'home' && pkg.large_fee != null) { const first = +(tier!.tiers.find(o => +(o.fee || 0) > 0)?.fee || fee); fee = Math.max(0, +pkg.large_fee + fee - first); }
     if (fee > 0) items.push({ id: 'large', name: `${tier!.kind === 'land' ? 'Land' : 'Home'} size: ${t.label}`, kind: 'fee', price: fee, minutes: +(t.minutes || 0) });
-  } else if (!pkg && t && +(t.photo_fee || 0) > 0) {
+  }
+  if (tier?.kind === 'home') for (const i of items) { const f = SVC_SIZE_FEES[i.id]; if (i.kind === 'service' && f) i.price += +(f[tier.idx] ?? f[f.length - 1]); }
+  if (!pkg && t && +(t.photo_fee || 0) > 0) {
     const ph = items.find(i => i.kind === 'service' && /^photography$/i.test(i.name));
     if (ph) { ph.price += +t.photo_fee!; ph.minutes += +(t.photo_minutes ?? 15); }
   }
