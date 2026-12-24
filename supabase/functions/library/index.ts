@@ -795,7 +795,7 @@ Deno.serve(async (req) => {
         for (const r of qs ?? []) { await publish(r.booking_id); await saveQ(r.spiro_order_id, { hold: false }); }
         return json(req, { released: qs?.length ?? 0 });
       }
-      if (a === 'hidden_tours') { // read only: tours Spiro hides on the client's page, for orders whose tours are on HQ
+      if (a === 'queue_hidden_tours') { // read only: tours Spiro hides on the client's page, for orders whose tours are on HQ
         const { data: bs } = await admin.from('bookings').select('number, spiro_order_id, tour_url, extra_tours').not('spiro_order_id', 'is', null).not('tour_url', 'is', null).order('number').range(+body.from || 0, (+body.from || 0) + 89);
         const out: any[] = [], errors: number[] = [], list = [...(bs ?? [])];
         await Promise.all([0, 1, 2].map(async () => { for (let x; (x = list.shift());) try {
