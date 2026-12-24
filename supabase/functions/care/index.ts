@@ -89,8 +89,12 @@ async function refresh(set: any) {
   const sOrders = await spiroAll('/orders?filter[status][eq]=delivered&filter[dateSubmitted][gte]=2015-01-01');
   const sAgents = await spiroAll('/agents');
   const contact = new Map(sAgents.map((a: any) => [a.identity?.agentId, a]));
-  const { data: imported } = await admin.from('bookings').select('id, spiro_order_id').not('spiro_order_id', 'is', null).limit(5000);
-  const hqOf = new Map((imported ?? []).map(b => [b.spiro_order_id, b.id]));
+  const imported: any[] = []; // 1,000 rows per request is the most the database gives
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await admin.from('bookings').select('id, spiro_order_id').not('spiro_order_id', 'is', null).order('id').range(i, i + 999);
+    if (error) throw new Error(error.message); imported.push(...(data ?? [])); if ((data ?? []).length < 1000) break;
+  }
+  const hqOf = new Map(imported.map(b => [b.spiro_order_id, b.id]));
   for (const o of sOrders) {
     const sid = o.client?.agentId; if (!sid) continue;
     const k = keyFor(sid, null);
