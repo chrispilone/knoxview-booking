@@ -1421,7 +1421,7 @@ html[data-look~=media] .nl .nl-blk.tall .nl-chip{right:20px}
 html[data-look~=media] .nl .nl-blk.tall:not(.sel):not(.dim){box-shadow:0 14px 34px rgba(20,38,66,.34),0 3px 8px rgba(20,38,66,.18)}
 
 /* Compact rows (Dec 24 preview, only with ?look=rows): slim tap-to-pick rows on a white page. To undo: delete this block and the ROWS code in app.js. */
-body.rows{background:#fff}
+body.rows,html:has(body.rows){background:#fff}
 .nr-g{display:grid;gap:8px}
 .nr-pk,.nr-s{border:1px solid #dfe3ea;border-radius:12px;background:#fff;color:#1f3c66;transition:background-color .2s,border-color .2s,color .2s}
 .nr-pk{overflow:hidden;min-width:0}
