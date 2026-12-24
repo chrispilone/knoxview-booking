@@ -511,7 +511,7 @@ const NL = {
 NL.alc = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.TWI]; // Matterport removed Dec 6; Drone Photos added Dec 7; Social Media Reel removed Dec 8
 // "reg." price = the package's parts at à la carte prices (Photography, Drone Photos, tour, reel)
 NL.parts = {
-  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, 'c7a50075-1223-4ccf-aed9-8307780de1b4'], // Dec 24: Premium $745 includes the agent intro/outro (NL.CAM, $75). Dec 23: $650 with the Social Media Reel (was NL.AFR at $750)
+  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR], // Dec 24 (later): Premium has the Premium Reel, which already features the agent, so the $75 intro isn't counted in "reg.". Was NL.SMR + the $75 intro (reg. $920)
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.SMR], // Social Media $500 has the Social Media Reel (Dec 17)
   '5d0329ed-0600-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.AFR], // Social Media (with Premium Reel) $600
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.PHOTO, NL.DRONE, NL.ZIL],
