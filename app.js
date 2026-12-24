@@ -5,6 +5,8 @@ const CFG = window.KV_CONFIG;
 // Dec 24: moving media strip at the top of each package card, fading into the navy card (default). To undo: change the next line to 'clean navy' and MEDIA_LOOK to false.
 document.documentElement.dataset.look = 'clean navy media';
 const MEDIA_LOOK = true;
+// Dec 24 PREVIEW (?look=rows): compact tap-to-pick rows for Listing Media on the default form. Without ?look=rows nothing changes.
+const ROWS = new URLSearchParams(location.search).get('look') === 'rows';
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -112,7 +114,8 @@ const alcPhotoCount = () => { const z = tierNow(); return z?.kind === 'home' && 
 // Dec 11: on the default order form nothing is blocked by the package; a service the package covers can be checked again as an extra
 // (charged in full; the server gets extras:true). pkgCovers() is still the package's own list, for the "Also in your package" note.
 const pkgCovers = () => new Set(S.pkg ? svc(S.pkg)?.covers ?? [] : []);
-const covered = () => isNL() ? new Set() : pkgCovers();
+const rowsOn = () => ROWS && isNL() && !isLand(); // compact rows preview: services the package covers are "Included" and can't be added again
+const covered = () => isNL() && !rowsOn() ? new Set() : pkgCovers();
 const inCart = () => { const c = new Set(S.items); if (S.pkg) c.add(S.pkg); return c; };
 const anyOf = (list, set) => (list || []).some(x => set.has(x));
 const largeEnabled = () => homeTiers().some(o => +(o.fee || 0) > 0);
@@ -149,7 +152,7 @@ const subTotal = () => lines().reduce((a, l) => a + l.price, 0);
 // Coupon savings on this order (the server works it out again when the order is saved)
 const couponOff = () => { const c = S.cp.applied, st = subTotal(); if (!c || st < c.min_total) return 0; return Math.round(Math.min(st, c.kind === 'percent' ? st * c.value / 100 : c.value) * 100) / 100; };
 const total = () => Math.max(0, Math.round((subTotal() - couponOff()) * 100) / 100);
-const selection = () => ({ packageId: S.pkg, serviceIds: [...S.items], extras: isNL(), sqftLabel: S.addr.sqftLabel, adu: S.adu, pageId: isCustom() ? PAGE().id : null, coupon: S.cp.applied?.code || null });
+const selection = () => ({ packageId: S.pkg, serviceIds: [...S.items], extras: isNL() && !rowsOn(), sqftLabel: S.addr.sqftLabel, adu: S.adu, pageId: isCustom() ? PAGE().id : null, coupon: S.cp.applied?.code || null });
 function upsells() {
   const c = inCart(), cov = covered();
   return S.upsells.filter(u => anyOf(u.show_when_any, c) && !anyOf(u.hide_when_any, c) && !cov.has(u.service_id) && svc(u.service_id));
@@ -167,6 +170,7 @@ window.kv = {
   pickPkg(id) { if (S.pkg && S.pkg !== id && !isNL()) return; S.pkg = S.pkg === id || S.pkg === PKG_VARS[id]?.id ? null : id; S.pkgPrev = null; nlTidy(); cleanup(); render(); }, // card layout: one tap swaps packages
   pkgAdd(id, preview) { if (preview) { S.pkgPrev = S.pkgPrev || new Set(); S.pkgPrev.has(id) ? S.pkgPrev.delete(id) : S.pkgPrev.add(id); return render(); } kv.toggle(id); },
   toggle(id) { if (covered().has(id)) return; S.items.has(id) ? S.items.delete(id) : S.items.add(id); nlTidy(id); cleanup(); render(); },
+  rowPick(id, el) { rowHold(el); kv.pickPkg(id); }, // compact rows: keep the tapped row under the finger while another one closes
   nlTab(t) { S.nlTab = t === 'alc' ? 'alc' : 'pkg'; render(); },
   toggleAdu() { S.adu = !S.adu; resetSchedule(); render(); },
   go, pickSlot(start, label) { S.start = start; S.startLabel = label; S.checkout = null; render(); },
@@ -579,12 +583,71 @@ const nlMed = id => {
 const nlChip = id => { const c = NL.med[id]?.chip; return c ? `<button type="button" class="nl-chip" onclick="${c[1] === 'photo' ? `kv.lbPhoto('${id}',0)` : `kv.lbMedia('${id}',${c[2]})`}" aria-label="${c[0]}: see an example"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${MED_IC[c[0]]}</svg>${c[0]}</button>` : ''; };
 // Reels load only when their card scrolls into view, and never with Reduce Motion or Low Data on (the still photo stays).
 const medIO = MEDIA_LOOK && 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return; medIO.unobserve(e.target);
+  if (!e.isIntersecting) return; medIO.unobserve(e.target); if (e.target.querySelector('iframe')) return; // already playing (compact rows keep the same strip)
   const f = document.createElement('iframe'); f.src = `https://player.vimeo.com/video/${e.target.dataset.vimeo}?background=1&muted=1&loop=1&dnt=1&quality=540p`; f.allow = 'autoplay'; f.tabIndex = -1; f.title = '';
   f.onload = () => setTimeout(() => f.classList.add('on'), 700); e.target.appendChild(f);
 }), { rootMargin: '120px' }) : null;
 function medStart() { if (medIO && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) document.querySelectorAll('.nl-med[data-vimeo]').forEach(x => medIO.observe(x)); }
+// ===== Compact rows (Dec 24 preview, ?look=rows): one slim row per package; the picked one turns navy and opens.
+// Individual Services and Add-Ons are one-line checkboxes in the same scroll. Styles: "Compact rows" block at the end of styles.css.
+NL.rowSub = {
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Everything you need to list',
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Base + Zillow 3D Tour',
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Base + Social Media Reel',
+  '271ce816-6215-4ead-b063-d4ae920276bc': 'Tour, reel and Agent Intro/Outro',
+};
+const rowSeen = new Set(); // packages opened so far: their photo/video strip stays in place so a reel picks up where it left off
+function vRows() {
+  if (S.pkg) rowSeen.add(S.pkg);
+  const cov = covered(), at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
+  const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => at(a.id) - at(b.id) || a.sort_order - b.sort_order);
+  const row = (s, plus) => {
+    const inc = cov.has(s.id), on = !inc && S.items.has(s.id);
+    return `<button type="button" class="nr-s${on ? ' on' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"${inc ? ' disabled' : ''}><span class="nr-box">${CHECK}</span><span class="nr-n">${esc(s.name)}</span><span class="nr-p">${inc ? 'Included' : (plus ? '+' : '') + money(svcPrice(s))}</span></button>`;
+  };
+  const card = p => {
+    const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.parts[p.id] || []).map(svc), badge = NL.badge[p.id];
+    const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
+    const adds = (NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id));
+    return `<div class="nr-pk${on ? ' on' : ''}"><button type="button" class="nr-h" onclick="kv.rowPick('${p.id}',this)" aria-pressed="${on}" aria-expanded="${on}" aria-controls="nr-${p.id}"><span class="nr-rad"></span><span class="nr-t"><span class="nr-n">${esc(p.name)}${badge ? `<em>${esc(badge)}</em>` : ''}</span><span class="nr-d">${esc(NL.rowSub[p.id] || p.description || '')}</span></span><span class="nr-p">${money(pr)}${on && reg > pr ? `<small>reg. <s>${money(reg)}</s></small>` : ''}</span></button><div class="nr-x" id="nr-${p.id}"${on ? '' : ' inert'}><div class="nr-in"><div class="nr-m">${rowSeen.has(p.id) && NL.med[p.id] ? nlMed(p.id) : '<div class="nl-med off"></div>'}${nlChip(p.id)}</div><ul class="nr-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul>${adds.length ? `<div class="nr-add">${adds.map(s => row(s, true)).join('')}</div>` : ''}</div></div></div>`;
+  };
+  const ind = NL.cats.flatMap(c => c.ids).map(svc).filter(Boolean), xs = S.pkg ? NL.EXTRAS.map(svc).filter(Boolean) : [];
+  return `<section class="sec nlr"><div class="nr-g">${pk.map(card).join('')}</div><h3 class="nr-k">Individual Services</h3><div class="nr-g">${ind.map(s => row(s)).join('')}</div><div class="nr-xs">${xs.length ? `<h3 class="nr-k">Add-Ons</h3><div class="nr-g">${xs.map(s => row(s)).join('')}</div>` : ''}</div></section>`;
+}
+// Update the rows in place instead of redrawing the form: reels keep playing, open/close animates, focus and scroll stay put.
+function rowSync(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
+  if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+  if (a.classList.contains('nl-med') && !a.classList.contains('off')) return; // a loaded strip is left alone
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+  for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  const x = [...a.childNodes], y = [...b.childNodes];
+  y.forEach((n, i) => x[i] ? rowSync(x[i], n) : a.appendChild(n));
+  x.slice(y.length).forEach(n => n.remove());
+}
+function rowsPatch() { // true when the form was updated in place
+  const view = $('view'), here = view.querySelector(':scope > .o-sec > .nlr')?.parentElement;
+  if (!here || !rowsOn()) return false;
+  const t = document.createElement('template'); t.innerHTML = vOne();
+  const next = t.content.querySelector('.nlr')?.parentElement; if (!next) return false;
+  const split = (list, el) => { const i = list.indexOf(el); return [list.slice(0, i), list.slice(i + 1)]; };
+  const [a0, a1] = split([...view.children], here), [b0, b1] = split([...t.content.children], next);
+  const lane = (a, b, add) => { b.forEach((n, i) => a[i] ? a[i].isEqualNode(n) || a[i].replaceWith(n) : add(n)); a.slice(b.length).forEach(n => n.remove()); };
+  lane(a0, b0, n => here.before(n)); rowSync(here, next); lane(a1, b1, n => view.appendChild(n));
+  // reels in closed rows pause; the open one plays on from the same spot
+  view.querySelectorAll('.nr-pk iframe').forEach(f => f.contentWindow?.postMessage(JSON.stringify({ method: f.closest('.nr-pk').classList.contains('on') ? 'play' : 'pause' }), 'https://player.vimeo.com'));
+  return true;
+}
+let rowHoldN = 0;
+function rowHold(el) { // while rows open and close, scroll along so the tapped row doesn't move
+  if (!el) return;
+  const me = ++rowHoldN, top = el.getBoundingClientRect().top, end = performance.now() + 420, stop = () => { rowHoldN++; };
+  ['touchstart', 'wheel', 'keydown'].forEach(k => addEventListener(k, stop, { once: true, passive: true }));
+  const tick = () => { if (me !== rowHoldN || !el.isConnected) return; const d = el.getBoundingClientRect().top - top; if (Math.abs(d) >= 1) scrollBy({ top: d, behavior: 'instant' }); if (performance.now() < end) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
 function vNL(inline) {
+  if (rowsOn()) return vRows();
   const land = isLand(), cov = covered(), byOrder = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
   const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => byOrder(a.id) - byOrder(b.id) || a.sort_order - b.sort_order);
   const row = (s, label, isAdd, locked) => {
@@ -2145,6 +2208,7 @@ function vOne() {
 function updBar() { // bottom button: names the next thing to do, then "Submit Order"
   const nb = $('barNext'); if (!nb) return;
   nb.textContent = S.checkout ? 'Pay & Submit' : { 'o-type': 'Choose your media', 'o-size': isLand() ? 'Choose land size' : 'Choose home size', 'o-svc': 'Choose services', 'o-addr': 'Enter address', 'o-time': 'Pick a time', 'o-you': 'Your details' }[nextMissing()] || 'Submit Order';
+  if (rowsOn() && !S.checkout && nextMissing()) nb.textContent = 'Continue';
   nb.disabled = !!S.busy;
 }
 function oneAfterRender() { // load open times once services + address are in; keep the order form and bar in sync
@@ -2281,6 +2345,7 @@ Object.assign(window.kv, { siteEdit, siteMove, siteAddFact, siteSave });
 
 function render() {
   document.body.classList.toggle('dlx', S.view === 'delivery');
+  document.body.classList.toggle('rows', ROWS && S.view === 'book' && !isLand() && !isCustom()); // white page for the compact rows preview
   if (S.view === 'paylink') { // payment link page: its own simple page
     document.body.classList.remove('landing'); $('landing').innerHTML = ''; vHeader();
     document.body.classList.add('in-portal'); $('main').classList.add('one'); $('main').classList.remove('wide');
@@ -2312,7 +2377,7 @@ function render() {
     $('revErr').innerHTML = tmp.querySelector('#revErr').innerHTML;
     $('revNav').innerHTML = tmp.querySelector('#revNav').innerHTML;
   } else {
-    $('view').innerHTML = vOne();
+    if (!rowsPatch()) $('view').innerHTML = vOne();
   }
   $('sumDesk').innerHTML = vSummary(true);
   $('sumMob').innerHTML = vSummary(false);
