@@ -57,7 +57,16 @@ export async function r2(method: string, key: string, opts: { body?: Uint8Array 
   const sig = hex(await hmac(await signingKey(day), sts));
   const headers: Record<string, string> = { ...h, Authorization: `AWS4-HMAC-SHA256 Credential=${KEY_ID}/${scope}, SignedHeaders=${names.join(';')}, Signature=${sig}` };
   delete headers.host;
-  return fetch(`https://${HOST}${path}${cq ? '?' + cq : ''}`, { method, headers, body });
+  // Cloudflare now and then answers "internal error, please try again": try again right away instead of failing the whole order
+  const url = `https://${HOST}${path}${cq ? '?' + cq : ''}`, tries = method === 'POST' ? 1 : 4;
+  for (let t = 1; ; t++) {
+    try {
+      const r = await fetch(url, { method, headers, body });
+      if (t >= tries || (r.status < 500 && r.status !== 429)) return r;
+      await r.body?.cancel();
+    } catch (e) { if (t >= tries) throw e; }
+    await new Promise(res => setTimeout(res, 600 * 3 ** (t - 1) + Math.random() * 400));
+  }
 }
 export async function put(key: string, bytes: Uint8Array, type = 'application/octet-stream') {
   const r = await r2('PUT', key, { body: bytes, headers: { 'content-type': type } });
