@@ -3,6 +3,9 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const CFG = window.KV_CONFIG;
 // Dec 18: solid brand-navy package cards (no photos) are the default. To undo: delete this line and the "Brand colors on clean cards" + "Clean cards" blocks at the end of styles.css.
 document.documentElement.dataset.look = 'clean navy';
+// Dec 24 PREVIEW: moving media strip on the package cards. ?look=media (navy) or ?look=media-white; without it the form is unchanged.
+const MEDIA_LOOK = (new URLSearchParams(location.search).get('look') || '').match(/^media(-white)?$/);
+if (MEDIA_LOOK) document.documentElement.dataset.look = MEDIA_LOOK[1] ? 'clean media' : 'clean navy media';
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -561,6 +564,27 @@ NL.cats = [
 ];
 NL.addCat = { title: 'Add-Ons', img: 'addons', sub: 'Extras that help a listing stand out', ids: NL.EXTRAS };
 const catCard = (c, row) => { const ss = c.ids.map(svc).filter(Boolean); return ss.length ? `<div class="nl-blk nl-cat">${nlBan(c.img, c.title, '', true)}<div class="nl-body nl-list">${c.sub ? `<p class="nl-cs">${esc(c.sub)}</p>` : ''}${ss.map(s => row(s)).join('')}</div></div>` : ''; };
+// Dec 24 PREVIEW (MEDIA_LOOK): what plays at the top of each package card. Photos cross-fade, the 3D tour pans, reels play muted from Vimeo.
+NL.med = {
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': { imgs: ['essentials/front', 'essentials/living', 'essentials/kitchen', 'essentials/twilight'], chip: ['Photos', 'photo'] },
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': { imgs: ['zillow/kitchen-living'], pan: true, chip: ['3D Tour', 'lead', 0] },
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': { imgs: ['social/aerial-wide'], vimeo: '1229552456', chip: ['Watch', 'lead', 0] },
+  '271ce816-6215-4ead-b063-d4ae920276bc': { imgs: ['premium/aerial-yard'], vimeo: '1216825550', tall: true, chip: ['Watch', 'lead', 0] },
+};
+const MED_IC = { Watch: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>', Photos: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M4 16l4.5-4.5 4 4 2.5-2.5 5 5"/>', '3D Tour': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>' };
+const nlMed = id => {
+  const m = NL.med[id] || { imgs: ['zillow/aerial-pin'] }, n = m.imgs.length, sec = 4, cyc = n * sec, now = (Date.now() / 1000) % cyc; // offset by the clock so a tap (which redraws the form) doesn't restart the fade
+  const im = m.imgs.map((x, i) => `<i style="background-image:url('/img/ex/${x}-lg.jpg')${n > 1 ? `;animation-delay:${(i * sec - now - cyc).toFixed(2)}s` : m.pan ? `;animation-delay:-${((Date.now() / 1000) % 28).toFixed(2)}s` : ''}"></i>`).join('');
+  return `<div class="nl-med${n > 1 ? ' fade' : ''}${m.pan ? ' pan' : ''}" ${m.vimeo ? `data-vimeo="${m.vimeo}"` : ''} aria-hidden="true">${im}</div>`;
+};
+const nlChip = id => { const c = NL.med[id]?.chip; return c ? `<button type="button" class="nl-chip" onclick="${c[1] === 'photo' ? `kv.lbPhoto('${id}',0)` : `kv.lbMedia('${id}',${c[2]})`}" aria-label="${c[0]}: see an example"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${MED_IC[c[0]]}</svg>${c[0]}</button>` : ''; };
+// Reels load only when their card scrolls into view, and never with Reduce Motion or Low Data on (the still photo stays).
+const medIO = MEDIA_LOOK && 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; medIO.unobserve(e.target);
+  const f = document.createElement('iframe'); f.src = `https://player.vimeo.com/video/${e.target.dataset.vimeo}?background=1&muted=1&loop=1&dnt=1&quality=540p`; f.allow = 'autoplay'; f.tabIndex = -1; f.title = '';
+  f.onload = () => setTimeout(() => f.classList.add('on'), 700); e.target.appendChild(f);
+}), { rootMargin: '120px' }) : null;
+function medStart() { if (medIO && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) document.querySelectorAll('.nl-med[data-vimeo]').forEach(x => medIO.observe(x)); }
 function vNL(inline) {
   const land = isLand(), cov = covered(), byOrder = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
   const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => byOrder(a.id) - byOrder(b.id) || a.sort_order - b.sort_order);
@@ -581,7 +605,7 @@ function vNL(inline) {
     const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
     const adds = on ? (land ? NL.landAdds : NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id)) : [];
     const dim = S.pkg && !on ? 'dim' : '', ex = false; // Dec 11: "See example" removed (was !land && EX[p.id])
-    return `<div class="nl-blk ${on ? 'sel' : ''} ${dim}">
+    return `<div class="nl-blk ${on ? 'sel' : ''} ${dim}${MEDIA_LOOK && NL.med[base.id]?.tall ? ' tall' : ''}">${MEDIA_LOOK ? nlMed(base.id) + nlChip(base.id) : ''}
       <div class="nl-hit" role="button" tabindex="0" aria-pressed="${on}" onclick="kv.pickPkg('${base.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kv.pickPkg('${base.id}')}">
       ${nlBan(land ? 'land' : NL.img[base.id] || 'essentials', base.name, NL.badge[base.id] || base.badge, false, land ? '' : NL.sub[base.id])}
       <div class="nl-body">
@@ -2125,6 +2149,7 @@ function updBar() { // bottom button: names the next thing to do, then "Submit O
   nb.disabled = !!S.busy;
 }
 function oneAfterRender() { // load open times once services + address are in; keep the order form and bar in sync
+  if (MEDIA_LOOK) medStart();
   if (S.view !== 'book') return;
   const key = JSON.stringify(selection());
   if (inCart().size && S.addr.sqftLabel && addrOk() && !S.slots && !S.slotsLoading && S.slotsKey !== key) { S.slotsKey = key; loadSlots(); }
