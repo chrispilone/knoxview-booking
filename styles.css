@@ -1390,3 +1390,24 @@ html[data-look~=clean] .nl .nl-cat .nl-cs+.nl-row{border-top:0;padding-top:4px}
 html[data-look~=clean] .nl .nl-cat .nl-n{font-size:18px;font-weight:700}
 html[data-look~=clean] .nl .nl-cat .nl-p{font-size:18px;font-weight:600}
 html[data-look~=clean] .nl .nl-cat .nl-d{font-size:14.5px;line-height:1.45;margin-top:5px}
+
+/* ===== Media strip on package cards (Dec 24, default): a short photo/video strip at the top of each package card that
+   melts into the navy card, with the name sitting in the fade. To undo: see the dataset.look line in app.js. ===== */
+html[data-look~=media]{--card:#1f3c66;--c0:rgba(31,60,102,0);--c1:rgba(31,60,102,.45);--c2:rgba(31,60,102,.88)}
+html[data-look~=media] .nl .nl-blk{--mh:158px}
+html[data-look~=media] .nl .nl-blk.tall{--mh:206px}
+html[data-look~=media] .nl-med{position:absolute;z-index:0;isolation:isolate;top:0;left:0;right:0;height:var(--mh);overflow:hidden;border-radius:15px 15px 0 0;pointer-events:none;background:var(--card)}
+html[data-look~=media] .nl-med i{position:absolute;inset:0;background:center/cover no-repeat}
+html[data-look~=media] .nl-med::after{content:"";position:absolute;inset:0 0 -1px;z-index:2;background:linear-gradient(to bottom,var(--c0) 30%,var(--c1) 56%,var(--c2) 80%,var(--card) 100%)}
+html[data-look~=media] .nl-med iframe{position:absolute;z-index:1;left:0;top:50%;width:100%;aspect-ratio:9/16;transform:translateY(-50%);border:0;opacity:0;transition:opacity .8s}
+html[data-look~=media] .nl-med iframe.on{opacity:1}
+html[data-look~=media] .nl-med.fade i{opacity:0;animation:nlFade 16s linear infinite}
+html[data-look~=media] .nl-med.pan i{right:-30%;animation:nlPan 28s ease-in-out infinite}
+@keyframes nlFade{0%{opacity:0;transform:scale(1)}6%{opacity:1}25%{opacity:1}31%{opacity:0;transform:scale(1.06)}100%{opacity:0;transform:scale(1)}}
+@keyframes nlPan{0%,100%{transform:translateX(0)}50%{transform:translateX(-23%)}}
+html[data-look~=media] .nl .nl-hit{position:relative;z-index:1}
+html[data-look~=media] .nl .nl-hit .nl-ban,html[data-look~=media] .nl .nl-hit .nl-ban:not(.sm){padding-top:calc(var(--mh) - 56px)}
+html[data-look~=media] .nl-chip{position:absolute;z-index:3;top:12px;right:12px;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px 0 10px;border:0;border-radius:8px;background:rgba(20,38,66,.72);color:#fff;font:600 12.5px/1 var(--bf);letter-spacing:.02em;cursor:pointer}
+html[data-look~=media] .nl-chip::before{content:"";position:absolute;inset:-6px}
+html[data-look~=media] .nl-chip:focus-visible{outline:3px solid #8ca6cc;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){html[data-look~=media] .nl-med i{animation:none!important}html[data-look~=media] .nl-med.fade i:first-child{opacity:1}}
