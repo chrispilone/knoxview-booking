@@ -1455,6 +1455,7 @@ body.rows,html:has(body.rows){background:#fff}
 .nr-in{min-height:0;overflow:hidden}
 .nr-m{position:relative;height:170px;margin-top:2px;background:#1f3c66}
 html[data-look~=media] .nr-m .nl-med{height:100%;border-radius:0}
+html[data-look~=media] .nr-m .nl-med[data-vimeo="1216825550"] iframe{transform:translateY(-37%)} /* Premium reel: keep the agent's face in the strip */
 html[data-look~=media] .nr-m .nl-med::after{background:linear-gradient(to bottom,rgba(31,60,102,0) 62%,#1f3c66 100%)}
 .nr-inc{list-style:none;margin:0;padding:8px 16px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px;font-size:14px;line-height:1.35;color:#e7edf6}
 .nr-inc li{display:flex;gap:8px;align-items:baseline}
