@@ -536,6 +536,11 @@ const queueKick = () => start({ action: 'queue_tick' });
 // The client (matched on Spiro id, then email). An existing client's details are never changed here, only linked to Spiro.
 class Unsure extends Error {}
 async function spiroClient(a: any) {
+  // skip_clients: Spiro clients that couldn't be matched. With an `hq` id, Chris has said which HQ client gets their orders.
+  const { data: st } = await admin.from('spiro_import_state').select('skip_clients').eq('id', 1).single();
+  const said = ((st?.skip_clients as any[]) ?? []).find(x => x.id === a.agentId);
+  if (said?.hq) return said.hq as string;
+  if (said) throw new Unsure(`Not sure which HQ client ${a.firstName} ${a.lastName} is.`);
   let { data: ag } = await admin.from('agents').select('id, spiro_agent_id').eq('spiro_agent_id', a.agentId).maybeSingle();
   if (!ag && a.emailAddress) {
     const { data: m } = await admin.from('agents').select('id, spiro_agent_id, last_name').ilike('email', lc(a.emailAddress).trim().replace(/[%_\\]/g, '\\$&')).is('spiro_agent_id', null).limit(3);
@@ -599,13 +604,15 @@ async function createFromSpiro(sid: string, hold: boolean) {
     .sort((x: any, y: any) => String(x.events?.arrivalWindowStart).localeCompare(String(y.events?.arrivalWindowStart)));
   const invoices = (await spiro(base + '/invoices'))?.data ?? [];
   const a = o.agent, addr = o.property.address, pr = o.pricing, agentId = await spiroClient(a);
+  const { data: own } = await admin.from('agents').select('full_name, email, phone, spiro_agent_id').eq('id', agentId).maybeSingle();
+  const hq = own && own.spiro_agent_id !== a.agentId ? own : null; // moved to another HQ client: show that client's details
   const companyPays = !!pr.companyPaysAllInvoices;
   const total = +pr.totalSalePrice || 0, inv = invRows(invoices), pay = paidFrom(inv, total), paid = pay.paid;
   const row: any = {
     spiro_order_id: sid, order_no: o.identity.trackingCode, source: 'spiro', agent_id: agentId,
     // held: the portal leaves out 'requested' + 'unpaid', and no property website is made until it's completed
     status: hold ? 'requested' : 'completed', payment_status: hold ? 'unpaid' : paid ? 'paid' : 'unpaid',
-    client_name: `${a.firstName ?? ''} ${a.lastName ?? ''}`.trim(), client_email: lc(a.emailAddress) || null, client_phone: fmtPhone(a.phoneNumber),
+    client_name: hq?.full_name || `${a.firstName ?? ''} ${a.lastName ?? ''}`.trim(), client_email: lc(hq?.email || a.emailAddress) || null, client_phone: hq?.phone || fmtPhone(a.phoneNumber),
     address: addr.streetAddress, unit: addr.unitNumber || null, city: addr.city, state: addr.stateOrProvince, zip: addr.postalCode,
     sqft: o.property.specs?.squareFeet || null, shoot_start: appts[0]?.events?.arrivalWindowStart || null,
     items: [{ kind: 'package', name: o.bundle?.name || 'Spiro order', price: total, includes: services.map((s: any) => String(s.name).trim()) },
@@ -690,7 +697,7 @@ async function queueFill(first: string[]) {
   const all = async (t: string, c: string) => { const out: any[] = []; for (let i = 0; ; i += 1000) { const { data, error } = await admin.from(t).select(c).not('spiro_order_id', 'is', null).order('spiro_order_id').range(i, i + 999); if (error) throw new Error(error.message); out.push(...(data ?? [])); if ((data ?? []).length < 1000) return out; } };
   const inQ = new Set((await all('spiro_import_queue', 'spiro_order_id')).map(x => x.spiro_order_id)), done = new Set((await all('bookings', 'spiro_order_id, media_store')).filter(x => x.media_store === 'r2').map(x => x.spiro_order_id));
   const { data: st } = await admin.from('spiro_import_state').select('skip_clients').eq('id', 1).single();
-  const skip = new Set((st!.skip_clients as any[]).map(x => x.id)), size = new Map<string, number>();
+  const skip = new Set((st!.skip_clients as any[]).filter(x => !x.hq).map(x => x.id)), size = new Map<string, number>();
   rows.forEach(r => size.set(r.client?.agentId, (size.get(r.client?.agentId) || 0) + 1));
   const rank = (id: string) => first.includes(id) ? 1e6 - first.indexOf(id) : size.get(id) || 0;
   const todo = rows.filter(r => !inQ.has(r.orderId) && !done.has(r.orderId) && !skip.has(r.client?.agentId))
