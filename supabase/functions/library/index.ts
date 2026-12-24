@@ -299,7 +299,7 @@ async function planSpiro(b: any, spiroId: string) {
   plans.forEach((p: any, i: number) => { if (p.downloadUrl && !have.has(`floorplan:${p.mediaId}`)) work.push({ kind: 'floorplan', sid: String(p.mediaId), name: p.name, pos: i, hidden: p.displayPageActive === false, full: p.downloadUrl }); });
   files.forEach((p: any, i: number) => { if (p.downloadUrl && !have.has(`file:${p.mediaId}`)) work.push({ kind: 'file', sid: String(p.mediaId), name: p.name, pos: i, hidden: p.displayPageActive === false, full: p.downloadUrl }); });
   const vids = videos.filter((v: any) => v.displayPageActive !== false);
-  const tourUrls = tours.map((t: any) => t.url || t.brandedUrl || t.tourUrl || t.unbrandedUrl).filter(Boolean);
+  const tourUrls = tours.filter((t: any) => t.displayPageActive !== false).map((t: any) => t.url || t.brandedUrl || t.tourUrl || t.unbrandedUrl).filter(Boolean);
   const spiroCounts = {
     photos: photos.length, photosShown: photos.filter((p: any) => p.displayPageActive !== false).length, photosHidden: photos.filter((p: any) => p.displayPageActive === false).length,
     floorplans: plans.filter((p: any) => p.displayPageActive !== false).length, files: files.filter((p: any) => p.displayPageActive !== false).length,
@@ -794,6 +794,15 @@ Deno.serve(async (req) => {
         const { data: qs } = await admin.from('spiro_import_queue').select('spiro_order_id, booking_id').in('spiro_order_id', ids).eq('hold', true).eq('created_order', true).in('status', ['done', 'review']);
         for (const r of qs ?? []) { await publish(r.booking_id); await saveQ(r.spiro_order_id, { hold: false }); }
         return json(req, { released: qs?.length ?? 0 });
+      }
+      if (a === 'hidden_tours') { // read only: tours Spiro hides on the client's page, for orders whose tours are on HQ
+        const { data: bs } = await admin.from('bookings').select('number, spiro_order_id, tour_url, extra_tours').not('spiro_order_id', 'is', null).not('tour_url', 'is', null).order('number').range(+body.from || 0, (+body.from || 0) + 89);
+        const out: any[] = [], errors: number[] = [], list = [...(bs ?? [])];
+        await Promise.all([0, 1, 2].map(async () => { for (let x; (x = list.shift());) try {
+          const ts = (await spiro(`/orders/${x.spiro_order_id}/media/virtual-tours`))?.data ?? [];
+          if (ts.some((t: any) => t.displayPageActive === false)) out.push({ number: x.number, hq: [x.tour_url, ...(x.extra_tours ?? [])], spiro: ts.map((t: any) => [t.displayPageActive, t.brandedUrl || t.unbrandedUrl]) });
+        } catch { errors.push(x.number); } }));
+        return json(req, { checked: bs?.length ?? 0, hidden: out, errors });
       }
       if (a === 'queue_status') { const { data } = await admin.from('spiro_import_queue').select('*').order('position').limit(1000); return json(req, { queue: data }); }
     }
