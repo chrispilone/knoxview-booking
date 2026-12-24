@@ -1411,3 +1411,11 @@ html[data-look~=media] .nl-chip{position:absolute;z-index:3;top:12px;right:12px;
 html[data-look~=media] .nl-chip::before{content:"";position:absolute;inset:-6px}
 html[data-look~=media] .nl-chip:focus-visible{outline:3px solid #8ca6cc;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){html[data-look~=media] .nl-med i{animation:none!important}html[data-look~=media] .nl-med.fade i:first-child{opacity:1}}
+
+/* Featured card sticks out (Dec 24): Premium sits a little wider than the other packages, with a deeper shadow. To undo: delete this block. */
+html[data-look~=media] .nl .nl-blk.tall{margin-left:-8px;margin-right:-8px;border-radius:18px}
+html[data-look~=media] .nl .nl-blk.tall .nl-med{border-radius:17px 17px 0 0}
+html[data-look~=media] .nl .nl-blk.tall .nl-hit .nl-ban,html[data-look~=media] .nl .nl-blk.tall .nl-hit .nl-body,html[data-look~=media] .nl .nl-blk.tall .nl-adds{padding-left:28px;padding-right:28px}
+html[data-look~=media] .nl .nl-blk.tall .nl-ban em{left:26px}
+html[data-look~=media] .nl .nl-blk.tall .nl-chip{right:20px}
+html[data-look~=media] .nl .nl-blk.tall:not(.sel):not(.dim){box-shadow:0 14px 34px rgba(20,38,66,.34),0 3px 8px rgba(20,38,66,.18)}
