@@ -552,7 +552,7 @@ NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
 function nlTidy(last) {
   if (!isNL()) return;
-  const cov = covered(), ok = id => isLand() ? !!S.pkg && NL.landAdds.includes(id) : id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? !!S.pkg && !isLand() /* Dec 18: package only (was also with Photography) */ : (NL.adds[S.pkg] || []).includes(id);
+  const cov = covered(), ok = id => isLand() ? !!S.pkg && NL.landAdds.includes(id) : id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? (!!S.pkg || (rowsOn() && id === NL.TWI)) && !isLand() /* Dec 18: package only (was also with Photography) */ : (NL.adds[S.pkg] || []).includes(id);
   for (const id of [...S.items]) if (cov.has(id) || (NL.pkgOnly.includes(id) && !ok(id))) S.items.delete(id);
   const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
   NL.oneOf.forEach(x => { if (x !== keep) S.items.delete(x); });
@@ -592,6 +592,7 @@ const medIO = MEDIA_LOOK && 'IntersectionObserver' in window ? new IntersectionO
 function medStart() { if (medIO && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) document.querySelectorAll('.nl-med[data-vimeo]').forEach(x => medIO.observe(x)); }
 // ===== Compact rows (Dec 24, default): one slim row per package; the picked one turns navy and opens.
 // Individual Services and Add-Ons are one-line checkboxes in the same scroll. Styles: "Compact rows" block at the end of styles.css.
+NL.ind = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.TWI]; // Individual Services dropdown: same five, same order as knoxview.com (Dec 24)
 const rowSeen = new Set(); // packages opened so far: their photo/video strip stays in place so a reel picks up where it left off
 function vRows() {
   if (S.pkg) rowSeen.add(S.pkg);
@@ -607,7 +608,7 @@ function vRows() {
     const adds = (NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id));
     return `<div class="nr-pk${on ? ' on' : ''}"><button type="button" class="nr-h" onclick="kv.rowPick('${p.id}',this)" aria-pressed="${on}" aria-expanded="${on}" aria-controls="nr-${p.id}"><span class="nr-rad"></span><span class="nr-t"><span class="nr-n">${esc(p.name)}${badge ? `<em>${esc(badge)}</em>` : ''}</span></span><span class="nr-p">${money(pr)}${on && reg > pr ? `<small>reg. <s>${money(reg)}</s></small>` : ''}</span></button><div class="nr-x" id="nr-${p.id}"${on ? '' : ' inert'}><div class="nr-in"><div class="nr-m">${rowSeen.has(p.id) && NL.med[p.id] ? nlMed(p.id) : '<div class="nl-med off"></div>'}${nlChip(p.id)}</div><ul class="nr-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul>${adds.length ? `<div class="nr-add">${adds.map(s => row(s, true)).join('')}</div>` : ''}</div></div></div>`;
   };
-  const ind = NL.cats.flatMap(c => c.ids).map(svc).filter(Boolean), xs = S.pkg ? NL.EXTRAS.map(svc).filter(Boolean) : [];
+  const ind = NL.ind.map(svc).filter(Boolean), xs = S.pkg ? NL.EXTRAS.filter(id => !NL.ind.includes(id)).map(svc).filter(Boolean) : []; // Twilight Photos only shows in the dropdown
   // Dec 24 (later): packages first, Add-Ons below them once one is picked, then Individual Services as a dropdown at the bottom (S.nlTab 'alc' = open).
   const open = S.nlTab === 'alc', nS = ind.filter(s => S.items.has(s.id)).length;
   return `<section class="sec nlr"><div class="nr-g">${pk.map(card).join('')}</div><div class="nr-xs">${xs.length ? `<h3 class="nr-k">Add-Ons</h3><div class="nr-g">${xs.map(s => row(s)).join('')}</div>` : ''}</div><div class="nr-dd${open ? ' open' : ''}"><button type="button" class="nr-go" onclick="kv.rowDrop()" aria-expanded="${open}" aria-controls="nr-ind"><span>Individual Services</span><small>${nS ? `${nS} selected` : ''}</small><svg class="nr-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button><div class="nr-x" id="nr-ind"${open ? '' : ' inert'}><div class="nr-in"><div class="nr-g">${ind.map(s => row(s)).join('')}</div></div></div></div></section>`;
