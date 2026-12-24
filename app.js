@@ -2,10 +2,9 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const CFG = window.KV_CONFIG;
 // Dec 18: solid brand-navy package cards (no photos) are the default. To undo: delete this line and the "Brand colors on clean cards" + "Clean cards" blocks at the end of styles.css.
-document.documentElement.dataset.look = 'clean navy';
-// Dec 24 PREVIEW: moving media strip on the package cards. ?look=media (navy) or ?look=media-white; without it the form is unchanged.
-const MEDIA_LOOK = (new URLSearchParams(location.search).get('look') || '').match(/^media(-white)?$/);
-if (MEDIA_LOOK) document.documentElement.dataset.look = MEDIA_LOOK[1] ? 'clean media' : 'clean navy media';
+// Dec 24: moving media strip at the top of each package card, fading into the navy card (default). To undo: change the next line to 'clean navy' and MEDIA_LOOK to false.
+document.documentElement.dataset.look = 'clean navy media';
+const MEDIA_LOOK = true;
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -506,7 +505,7 @@ const NL = {
 NL.alc = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.TWI]; // Matterport removed Dec 6; Drone Photos added Dec 7; Social Media Reel removed Dec 8
 // "reg." price = the package's parts at à la carte prices (Photography, Drone Photos, tour, reel)
 NL.parts = {
-  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR], // Dec 23: Premium $650 has the Social Media Reel (was NL.AFR at $750)
+  '271ce816-6215-4ead-b063-d4ae920276bc': [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, 'c7a50075-1223-4ccf-aed9-8307780de1b4'], // Dec 24: Premium $745 includes the agent intro/outro (NL.CAM, $75). Dec 23: $650 with the Social Media Reel (was NL.AFR at $750)
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.SMR], // Social Media $500 has the Social Media Reel (Dec 17)
   '5d0329ed-0600-4ccf-aed9-8307780de1b4': [NL.PHOTO, NL.DRONE, NL.AFR], // Social Media (with Premium Reel) $600
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [NL.PHOTO, NL.DRONE, NL.ZIL],
@@ -515,7 +514,7 @@ NL.parts = {
 // Add-ons shown inside each package's card once it's picked (Dec 8 scroll layout).
 // The package extras (3D Floor Plan, Community Photos, Virtual Staging) moved to the Powerful Add-Ons card below.
 NL.CAM = 'c7a50075-1223-4ccf-aed9-8307780de1b4'; // Agent Intro (first called Agent on Camera), $75 flat (Dec 23): only with the two packages that have a reel
-NL.adds = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.CAM], '271ce816-6215-4ead-b063-d4ae920276bc': [NL.CAM] }; // Was {} (Dec 11: no add-ons inside packages). Older list is in "Off" below.
+NL.adds = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.CAM] }; // Dec 24: Premium includes it now, so only Social Media offers it (was also '271ce816-…': [NL.CAM]). Was {} (Dec 11: no add-ons inside packages). Older list is in "Off" below.
 NL.addsOff = {
   '271ce816-6215-4ead-b063-d4ae920276bc': [NL.TWI], // Premium
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': [NL.ZIL, NL.TWI], // Media
@@ -564,7 +563,7 @@ NL.cats = [
 ];
 NL.addCat = { title: 'Add-Ons', img: 'addons', sub: 'Extras that help a listing stand out', ids: NL.EXTRAS };
 const catCard = (c, row) => { const ss = c.ids.map(svc).filter(Boolean); return ss.length ? `<div class="nl-blk nl-cat">${nlBan(c.img, c.title, '', true)}<div class="nl-body nl-list">${c.sub ? `<p class="nl-cs">${esc(c.sub)}</p>` : ''}${ss.map(s => row(s)).join('')}</div></div>` : ''; };
-// Dec 24 PREVIEW (MEDIA_LOOK): what plays at the top of each package card. Photos cross-fade, the 3D tour pans, reels play muted from Vimeo.
+// Dec 24 (MEDIA_LOOK): what plays at the top of each package card. Photos cross-fade, the 3D tour pans, reels play muted from Vimeo.
 NL.med = {
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': { imgs: ['essentials/front', 'essentials/living', 'essentials/kitchen', 'essentials/twilight'], chip: ['Photos', 'photo'] },
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': { imgs: ['zillow/kitchen-living'], pan: true, chip: ['3D Tour', 'lead', 0] },

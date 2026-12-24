@@ -1391,11 +1391,9 @@ html[data-look~=clean] .nl .nl-cat .nl-n{font-size:18px;font-weight:700}
 html[data-look~=clean] .nl .nl-cat .nl-p{font-size:18px;font-weight:600}
 html[data-look~=clean] .nl .nl-cat .nl-d{font-size:14.5px;line-height:1.45;margin-top:5px}
 
-/* ===== Media strip preview (Dec 24): only with ?look=media (navy) or ?look=media-white. A short photo/video strip at the top
-   of each package card that melts into the card color, with the name sitting in the fade. To undo: delete this block and
-   the MEDIA_LOOK lines in app.js. ===== */
-html[data-look~=media]{--card:#fff;--c0:rgba(255,255,255,0);--c1:rgba(255,255,255,.5);--c2:rgba(255,255,255,.9)}
-html[data-look~=navy][data-look~=media]{--card:#1f3c66;--c0:rgba(31,60,102,0);--c1:rgba(31,60,102,.45);--c2:rgba(31,60,102,.88)}
+/* ===== Media strip on package cards (Dec 24, default): a short photo/video strip at the top of each package card that
+   melts into the navy card, with the name sitting in the fade. To undo: see the dataset.look line in app.js. ===== */
+html[data-look~=media]{--card:#1f3c66;--c0:rgba(31,60,102,0);--c1:rgba(31,60,102,.45);--c2:rgba(31,60,102,.88)}
 html[data-look~=media] .nl .nl-blk{--mh:158px}
 html[data-look~=media] .nl .nl-blk.tall{--mh:206px}
 html[data-look~=media] .nl-med{position:absolute;z-index:0;isolation:isolate;top:0;left:0;right:0;height:var(--mh);overflow:hidden;border-radius:15px 15px 0 0;pointer-events:none;background:var(--card)}
