@@ -131,11 +131,13 @@ async function queueZips(bid: string, by: string | null = null, keepCover = fals
   return newJob(bid, 'zip', keepCover ? { keepCover } : {}, 0, by);
 }
 
+// How long a job can be silent before it counts as cut off: Spiro copies report every few files, the others only between slices
+const staleAfter = (kind: string) => kind === 'spiro_import' ? 30_000 : 120_000;
 async function runJob(jobId: string) {
   const { data: job } = await admin.from('media_jobs').select('*').eq('id', jobId).maybeSingle();
   if (!job || job.status === 'done' || job.status === 'failed') return;
   // a slice already running (two kicks) — let it be
-  if (job.status === 'running' && Date.now() - new Date(job.updated_at).getTime() < 150_000 && !job.state?.handover) return;
+  if (job.status === 'running' && Date.now() - new Date(job.updated_at).getTime() < staleAfter(job.kind) && !job.state?.handover) return;
   await saveJob(jobId, { status: 'running', state: { ...job.state, handover: false } });
   const t0 = Date.now(), more = () => Date.now() - t0 < BUDGET_MS;
   try {
@@ -332,18 +334,23 @@ async function stepSpiro(job: any, b: any, more: () => boolean) {
   const st = job.state; st.i ??= 0; st.px ??= [];
   // a slice that was cut off may have saved more files than its counter says: never copy the same one twice
   const got = new Set((await itemsOf(b.id)).filter(i => i.spiro_media_id).map(i => `${i.kind}:${i.spiro_media_id}`));
+  // A file Spiro itself can't serve anymore (deleted there): note it and carry on. The counts then differ, so the order waits for a look.
+  const gone = (u: string) => fetch(u).then(async r => { if ([403, 404, 410].includes(r.status)) { await r.body?.cancel(); return null; } return r; });
   const one = async (w: any) => {
     if (got.has(`${w.kind}:${w.sid}`)) return;
     const id = crypto.randomUUID();
     const row: any = { id, booking_id: b.id, kind: w.kind, name: w.name, source: 'spiro', spiro_media_id: w.sid, position: w.pos, hidden: !!w.hidden, updated_at: now() };
     if (w.kind === 'photo') {
-      const web = await fetchBytes(await fetch(w.web), 'Spiro web photo ' + w.name);
+      const src = await gone(w.web); if (!src) { (st.gone ??= []).push({ kind: w.kind, name: w.name, sid: w.sid }); return; }
+      const web = await fetchBytes(src, 'Spiro web photo ' + w.name);
       row.key_web = keyFor(b.id, id, 'web'); row.size_web = web.length; row.crc_web = R2.crc32(web);
       const px = pixelSize(web); if (px) { row.width = px.w; row.height = px.h; st.px.push([px.w, px.h, web.length]); }
       await R2.put(row.key_web, web, 'image/jpeg');
-      if (w.thumb) { const th = await fetchBytes(await fetch(w.thumb), 'Spiro thumbnail ' + w.name); row.key_thumb = keyFor(b.id, id, 'thumb'); row.size_thumb = th.length; await R2.put(row.key_thumb, th, 'image/jpeg'); }
+      const ths = w.thumb ? await gone(w.thumb) : null;
+      if (ths) { const th = await fetchBytes(ths, 'Spiro thumbnail ' + w.name); row.key_thumb = keyFor(b.id, id, 'thumb'); row.size_thumb = th.length; await R2.put(row.key_thumb, th, 'image/jpeg'); }
     } else {
-      const ext = fullExt(w), full = await fetchBytes(await fetch(w.full), 'Spiro file ' + w.name);
+      const ext = fullExt(w), src = await gone(w.full); if (!src) { (st.gone ??= []).push({ kind: w.kind, name: w.name, sid: w.sid }); return; }
+      const full = await fetchBytes(src, 'Spiro file ' + w.name);
       row.key_full = keyFor(b.id, id, 'full', ext); row.size_full = full.length; row.crc_full = R2.crc32(full); row.type_full = typeOf(w.name);
       const px = pixelSize(full); if (px) { row.width = px.w; row.height = px.h; }
       await R2.put(row.key_full, full, row.type_full);
@@ -352,8 +359,9 @@ async function stepSpiro(job: any, b: any, more: () => boolean) {
     if (error?.code === '23505') { for (const k of [row.key_web, row.key_thumb, row.key_full].filter(Boolean)) await R2.del(k); return; } // another slice saved it first
     if (error) throw new Error(error.message);
   };
-  while (st.i < st.work.length && more()) {
-    const batch = st.work.slice(st.i, st.i + 4);
+  let copied = 0; // about 25 files per slice: a worker has a CPU limit, and going over it cuts off every job it's running
+  while (st.i < st.work.length && more() && copied < 25) {
+    const batch = st.work.slice(st.i, st.i + 4); copied += batch.length;
     const res = await Promise.allSettled(batch.map(one)); // let the whole batch settle, so a retry sees what was saved
     const bad = res.find(r => r.status === 'rejected') as PromiseRejectedResult | undefined; if (bad) throw bad.reason;
     st.i += batch.length; job.done = st.i;
@@ -381,7 +389,7 @@ async function stepSpiro(job: any, b: any, more: () => boolean) {
   };
   const sp = st.spiroCounts, keys = ['photos', 'photosShown', 'photosHidden', 'floorplans', 'files', 'videos', 'tours'];
   const px = st.px as number[][], avg = (a: number[]) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
-  job.report = { spiroOrder: st.code, rows: keys.map(k => ({ what: k, spiro: sp[k], hq: (hq as any)[k], match: sp[k] === (hq as any)[k] })),
+  job.report = { ...(st.gone?.length ? { gone: st.gone } : {}), spiroOrder: st.code, rows: keys.map(k => ({ what: k, spiro: sp[k], hq: (hq as any)[k], match: sp[k] === (hq as any)[k] })),
     exact: keys.every(k => sp[k] === (hq as any)[k]), spiroFullResolutionLinks: sp.fullResolutionLinks,
     webPhotos: px.length ? { longSideMin: Math.min(...px.map(p => Math.max(p[0], p[1]))), longSideMax: Math.max(...px.map(p => Math.max(p[0], p[1]))),
       avgKB: Math.round((avg(px.map(p => p[2])) ?? 0) / 1024), maxKB: Math.round(Math.max(...px.map(p => p[2])) / 1024) } : null };
@@ -614,18 +622,18 @@ async function advance(cur: any) {
   const { data: jobs } = await admin.from('media_jobs').select('id, kind, status, error, report, updated_at').eq('booking_id', cur.booking_id).gte('created_at', cur.started_at).order('created_at');
   const job = (jobs ?? []).find(j => j.id === cur.job_id), open = (jobs ?? []).find(j => ['queued', 'running'].includes(j.status)), bad = (jobs ?? []).find(j => j.status === 'failed');
   if (bad) return await giveBack(cur, bad.error || 'Copy failed');
-  if (open) { if (Date.now() - new Date(open.updated_at).getTime() > 160_000) await kick(open.id); return; } // cut off: start its next slice
+  if (open) { if (Date.now() - new Date(open.updated_at).getTime() > staleAfter(open.kind)) await kick(open.id); return; } // cut off: start its next slice
   if (!job || job.status !== 'done') return;
   if (!(jobs ?? []).some(j => j.kind === 'zip') && Date.now() - new Date(job.updated_at).getTime() < 60_000) return; // the zip is about to be queued
   const exact = job.report?.exact === true;
-  const { data: mine } = await admin.from('spiro_import_queue').update({ status: exact ? 'done' : 'review', error: exact ? null : 'Counts differ from Spiro', report: job.report ?? null, finished_at: now(), updated_at: now() })
+  const { data: mine } = await admin.from('spiro_import_queue').update({ status: exact ? 'done' : 'review', error: exact ? null : job.report?.gone?.length ? `Spiro can't serve ${job.report.gone.length} file${job.report.gone.length === 1 ? '' : 's'}: ${job.report.gone.map((g: any) => g.name).join(', ').slice(0, 300)}` : 'Counts differ from Spiro', report: job.report ?? null, finished_at: now(), updated_at: now() })
     .eq('spiro_order_id', cur.spiro_order_id).eq('status', 'running').select('spiro_order_id'); // two ticks can't both finish it
   if (!mine?.length) return;
   if (exact && cur.publish) {
     try { await admin.from('bookings').update({ media_store: 'r2' }).eq('id', cur.booking_id); if (cur.created_order) await publish(cur.booking_id); await saveQ(cur.spiro_order_id, { hold: false }); }
     catch (e) { await saveQ(cur.spiro_order_id, { status: 'review', error: 'Copied, but could not be shown: ' + String((e as Error)?.message || e).slice(0, 300) }); return void await outcome(false, 'publish failed'); }
   }
-  await outcome(exact, 'Counts differ from Spiro');
+  await outcome(exact || !!job.report?.gone?.length, 'Counts differ from Spiro');
 }
 async function startOne(q: any) {
   const sid = q.spiro_order_id;

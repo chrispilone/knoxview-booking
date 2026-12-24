@@ -47,7 +47,7 @@ export function downloadUrl(key: string, filename: string, seconds = 6 * 3600, a
 export async function r2(method: string, key: string, opts: { body?: Uint8Array | null; query?: Record<string, string>; headers?: Record<string, string>; bucketLevel?: boolean } = {}) {
   const now = stamp(), day = now.slice(0, 8), scope = `${day}/auto/s3/aws4_request`;
   const body = opts.body ?? null;
-  const payloadHash = body ? await sha256(body) : await sha256('');
+  const payloadHash = body && !opts.bucketLevel ? 'UNSIGNED-PAYLOAD' : await sha256(body ?? ''); // files aren't hashed (sent over HTTPS; saves CPU, which is limited)
   const h: Record<string, string> = { host: HOST, 'x-amz-content-sha256': payloadHash, 'x-amz-date': now };
   for (const [k, v] of Object.entries(opts.headers ?? {})) h[k.toLowerCase()] = v;
   const names = Object.keys(h).sort();
@@ -99,4 +99,14 @@ export async function getCors() { const r = await r2('GET', '', { bucketLevel: t
 
 /* ----- CRC-32 (stored per file at import so zips can be built without re-reading for checksums) ----- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-export function crc32(d: Uint8Array) { let c = 0xffffffff; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+// eight bytes per step (slicing-by-8): several times faster than byte by byte, which matters because functions have a CPU limit
+const CRC8 = (() => { const t = [Uint32Array.from(CRC)]; for (let k = 1; k < 8; k++) { const p = t[k - 1], n = new Uint32Array(256); for (let i = 0; i < 256; i++) n[i] = (p[i] >>> 8) ^ t[0][p[i] & 0xff]; t.push(n); } return t; })();
+export function crc32(d: Uint8Array) {
+  const [t0, t1, t2, t3, t4, t5, t6, t7] = CRC8, n = d.length; let c = 0xffffffff, i = 0;
+  for (const end = n - 7; i < end; i += 8) {
+    c ^= d[i] | (d[i + 1] << 8) | (d[i + 2] << 16) | (d[i + 3] << 24);
+    c = t7[c & 0xff] ^ t6[(c >>> 8) & 0xff] ^ t5[(c >>> 16) & 0xff] ^ t4[c >>> 24] ^ t3[d[i + 4]] ^ t2[d[i + 5]] ^ t1[d[i + 6]] ^ t0[d[i + 7]];
+  }
+  for (; i < n; i++) c = t0[(c ^ d[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
