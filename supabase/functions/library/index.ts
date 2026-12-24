@@ -330,26 +330,48 @@ async function findSpiroFolder(o: any) {
   hits.sort((a: any, b2: any) => Math.abs(day(a.name) - want) - Math.abs(day(b2.name) - want));
   return hits[0].path_display as string;
 }
+async function dropboxFiles(dir: string) {
+  const out: { name: string; path: string; at: string }[] = [];
+  let r = await dbxApi('files/list_folder', { path: dir, recursive: true, limit: 2000 });
+  for (;;) {
+    if (!r.ok) throw new Error('Dropbox list failed: ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    const j = await r.json();
+    for (const e of j.entries) if (e['.tag'] === 'file') out.push({ name: e.name, path: e.path_display, at: e.client_modified });
+    if (!j.has_more) return out;
+    r = await dbxApi('files/list_folder/continue', { cursor: j.cursor });
+  }
+}
 async function stepSpiro(job: any, b: any, more: () => boolean) {
   const st = job.state; st.i ??= 0; st.px ??= [];
   // a slice that was cut off may have saved more files than its counter says: never copy the same one twice
   const got = new Set((await itemsOf(b.id)).filter(i => i.spiro_media_id).map(i => `${i.kind}:${i.spiro_media_id}`));
   // A file Spiro itself can't serve anymore (deleted there): note it and carry on. The counts then differ, so the order waits for a look.
   const gone = (u: string) => fetch(u).then(async r => { if ([403, 404, 410].includes(r.status)) { await r.body?.cancel(); return null; } return r; });
+  // …unless the order's old Dropbox folder still has it under the same name (read only; the newest copy, which is what a replaced photo was)
+  let old: Promise<any[]> | null = null;
+  const fromDropbox = async (w: any) => {
+    const dir = b.spiro_links?.dropboxFolder; if (!dir) return null;
+    old ??= dropboxFiles(dir).catch(e => { console.error('old folder', String(e)); return []; });
+    return (await old).filter(f => lc(f.name) === lc(w.name)).sort((x, y) => String(y.at).localeCompare(String(x.at)))[0] || null;
+  };
+  const missing = async (w: any) => {
+    const f = await fromDropbox(w); if (!f) { (st.gone ??= []).push({ kind: w.kind, name: w.name, sid: w.sid }); return null; }
+    (st.fromDropbox ??= []).push({ kind: w.kind, name: w.name, sid: w.sid, path: f.path }); return f.path as string;
+  };
   const one = async (w: any) => {
     if (got.has(`${w.kind}:${w.sid}`)) return;
     const id = crypto.randomUUID();
     const row: any = { id, booking_id: b.id, kind: w.kind, name: w.name, source: 'spiro', spiro_media_id: w.sid, position: w.pos, hidden: !!w.hidden, updated_at: now() };
     if (w.kind === 'photo') {
-      const src = await gone(w.web); if (!src) { (st.gone ??= []).push({ kind: w.kind, name: w.name, sid: w.sid }); return; }
+      let src = await gone(w.web), dbx: string | null = null; if (!src) { dbx = await missing(w); if (!dbx) return; src = await dropboxPathStream(dbx, 'web'); row.dropbox_path = dbx; }
       const web = await fetchBytes(src, 'Spiro web photo ' + w.name);
       row.key_web = keyFor(b.id, id, 'web'); row.size_web = web.length; row.crc_web = R2.crc32(web);
       const px = pixelSize(web); if (px) { row.width = px.w; row.height = px.h; st.px.push([px.w, px.h, web.length]); }
       await R2.put(row.key_web, web, 'image/jpeg');
-      const ths = w.thumb ? await gone(w.thumb) : null;
+      const ths = dbx ? await dropboxPathStream(dbx, 'thumb') : w.thumb ? await gone(w.thumb) : null;
       if (ths) { const th = await fetchBytes(ths, 'Spiro thumbnail ' + w.name); row.key_thumb = keyFor(b.id, id, 'thumb'); row.size_thumb = th.length; await R2.put(row.key_thumb, th, 'image/jpeg'); }
     } else {
-      const ext = fullExt(w), src = await gone(w.full); if (!src) { (st.gone ??= []).push({ kind: w.kind, name: w.name, sid: w.sid }); return; }
+      const ext = fullExt(w), first = await gone(w.full); let src = first; if (!src) { const dbx = await missing(w); if (!dbx) return; src = await dropboxPathStream(dbx, 'high'); row.dropbox_path = dbx; }
       const full = await fetchBytes(src, 'Spiro file ' + w.name);
       row.key_full = keyFor(b.id, id, 'full', ext); row.size_full = full.length; row.crc_full = R2.crc32(full); row.type_full = typeOf(w.name);
       const px = pixelSize(full); if (px) { row.width = px.w; row.height = px.h; }
@@ -389,7 +411,7 @@ async function stepSpiro(job: any, b: any, more: () => boolean) {
   };
   const sp = st.spiroCounts, keys = ['photos', 'photosShown', 'photosHidden', 'floorplans', 'files', 'videos', 'tours'];
   const px = st.px as number[][], avg = (a: number[]) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
-  job.report = { ...(st.gone?.length ? { gone: st.gone } : {}), spiroOrder: st.code, rows: keys.map(k => ({ what: k, spiro: sp[k], hq: (hq as any)[k], match: sp[k] === (hq as any)[k] })),
+  job.report = { ...(st.gone?.length ? { gone: st.gone } : {}), ...(st.fromDropbox?.length ? { fromDropbox: st.fromDropbox } : {}), spiroOrder: st.code, rows: keys.map(k => ({ what: k, spiro: sp[k], hq: (hq as any)[k], match: sp[k] === (hq as any)[k] })),
     exact: keys.every(k => sp[k] === (hq as any)[k]), spiroFullResolutionLinks: sp.fullResolutionLinks,
     webPhotos: px.length ? { longSideMin: Math.min(...px.map(p => Math.max(p[0], p[1]))), longSideMax: Math.max(...px.map(p => Math.max(p[0], p[1]))),
       avgKB: Math.round((avg(px.map(p => p[2])) ?? 0) / 1024), maxKB: Math.round(Math.max(...px.map(p => p[2])) / 1024) } : null };
