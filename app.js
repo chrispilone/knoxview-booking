@@ -172,7 +172,7 @@ window.kv = {
   pkgAdd(id, preview) { if (preview) { S.pkgPrev = S.pkgPrev || new Set(); S.pkgPrev.has(id) ? S.pkgPrev.delete(id) : S.pkgPrev.add(id); return render(); } kv.toggle(id); },
   toggle(id) { if (covered().has(id)) return; S.items.has(id) ? S.items.delete(id) : S.items.add(id); nlTidy(id); cleanup(); render(); },
   rowPick(id, el) { rowHold(el); kv.pickPkg(id); }, // compact rows: keep the tapped row under the finger while another one closes
-  rowTab(t) { rowHoldN++; kv.nlTab(t); document.getElementById('o-svc')?.scrollIntoView({ block: 'start' }); document.querySelector(t === 'alc' ? '.nr-back' : '.nr-go')?.focus({ preventScroll: true }); }, // compact rows: Packages page <-> Individual Services page
+  rowDrop() { kv.nlTab(S.nlTab === 'alc' ? 'pkg' : 'alc'); }, // compact rows: open/close the Individual Services dropdown
   nlTab(t) { S.nlTab = t === 'alc' ? 'alc' : 'pkg'; render(); },
   toggleAdu() { S.adu = !S.adu; resetSchedule(); render(); },
   go, pickSlot(start, label) { S.start = start; S.startLabel = label; S.checkout = null; render(); },
@@ -608,10 +608,9 @@ function vRows() {
     return `<div class="nr-pk${on ? ' on' : ''}"><button type="button" class="nr-h" onclick="kv.rowPick('${p.id}',this)" aria-pressed="${on}" aria-expanded="${on}" aria-controls="nr-${p.id}"><span class="nr-rad"></span><span class="nr-t"><span class="nr-n">${esc(p.name)}${badge ? `<em>${esc(badge)}</em>` : ''}</span></span><span class="nr-p">${money(pr)}${on && reg > pr ? `<small>reg. <s>${money(reg)}</s></small>` : ''}</span></button><div class="nr-x" id="nr-${p.id}"${on ? '' : ' inert'}><div class="nr-in"><div class="nr-m">${rowSeen.has(p.id) && NL.med[p.id] ? nlMed(p.id) : '<div class="nl-med off"></div>'}${nlChip(p.id)}</div><ul class="nr-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul>${adds.length ? `<div class="nr-add">${adds.map(s => row(s, true)).join('')}</div>` : ''}</div></div></div>`;
   };
   const ind = NL.cats.flatMap(c => c.ids).map(svc).filter(Boolean), xs = S.pkg ? NL.EXTRAS.map(svc).filter(Boolean) : [];
-  // Dec 24 (later): two pages. Packages (default) with Add-Ons below once one is picked, and Individual Services behind the button at the bottom.
-  // Both stay in the page (one hidden), so a reel isn't reloaded when switching back.
-  const alc = S.nlTab === 'alc', nS = ind.filter(s => S.items.has(s.id)).length, chev = d => `<svg class="nr-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  return `<section class="sec nlr"><div class="nr-v"${alc ? ' hidden' : ''}><div class="nr-g">${pk.map(card).join('')}</div><div class="nr-xs">${xs.length ? `<h3 class="nr-k">Add-Ons</h3><div class="nr-g">${xs.map(s => row(s)).join('')}</div>` : ''}</div><button type="button" class="nr-go" onclick="kv.rowTab('alc')"><span>Individual Services</span><small>${nS ? `${nS} selected` : ''}</small>${chev('M9 5l7 7-7 7')}</button></div><div class="nr-v"${alc ? '' : ' hidden'}><button type="button" class="nr-back" onclick="kv.rowTab('pkg')">${chev('M15 5l-7 7 7 7')}<span>Back to Packages</span></button><h3 class="nr-k">Individual Services</h3><div class="nr-g">${ind.map(s => row(s)).join('')}</div></div></section>`;
+  // Dec 24 (later): packages first, Add-Ons below them once one is picked, then Individual Services as a dropdown at the bottom (S.nlTab 'alc' = open).
+  const open = S.nlTab === 'alc', nS = ind.filter(s => S.items.has(s.id)).length;
+  return `<section class="sec nlr"><div class="nr-g">${pk.map(card).join('')}</div><div class="nr-xs">${xs.length ? `<h3 class="nr-k">Add-Ons</h3><div class="nr-g">${xs.map(s => row(s)).join('')}</div>` : ''}</div><div class="nr-dd${open ? ' open' : ''}"><button type="button" class="nr-go" onclick="kv.rowDrop()" aria-expanded="${open}" aria-controls="nr-ind"><span>Individual Services</span><small>${nS ? `${nS} selected` : ''}</small><svg class="nr-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button><div class="nr-x" id="nr-ind"${open ? '' : ' inert'}><div class="nr-in"><div class="nr-g">${ind.map(s => row(s)).join('')}</div></div></div></div></section>`;
 }
 // Update the rows in place instead of redrawing the form: reels keep playing, open/close animates, focus and scroll stay put.
 function rowSync(a, b) {
@@ -634,7 +633,7 @@ function rowsPatch() { // true when the form was updated in place
   const lane = (a, b, add) => { b.forEach((n, i) => a[i] ? a[i].isEqualNode(n) || a[i].replaceWith(n) : add(n)); a.slice(b.length).forEach(n => n.remove()); };
   lane(a0, b0, n => here.before(n)); rowSync(here, next); lane(a1, b1, n => view.appendChild(n));
   // reels in closed rows pause; the open one plays on from the same spot
-  view.querySelectorAll('.nr-pk iframe').forEach(f => f.contentWindow?.postMessage(JSON.stringify({ method: f.closest('.nr-pk').classList.contains('on') && !f.closest('[hidden]') ? 'play' : 'pause' }), 'https://player.vimeo.com'));
+  view.querySelectorAll('.nr-pk iframe').forEach(f => f.contentWindow?.postMessage(JSON.stringify({ method: f.closest('.nr-pk').classList.contains('on') ? 'play' : 'pause' }), 'https://player.vimeo.com'));
   return true;
 }
 let rowHoldN = 0;
