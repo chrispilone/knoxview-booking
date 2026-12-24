@@ -5,8 +5,9 @@ const CFG = window.KV_CONFIG;
 // Dec 24: moving media strip at the top of each package card, fading into the navy card (default). To undo: change the next line to 'clean navy' and MEDIA_LOOK to false.
 document.documentElement.dataset.look = 'clean navy media';
 const MEDIA_LOOK = true;
-// Dec 24 PREVIEW (?look=rows): compact tap-to-pick rows for Listing Media on the default form. Without ?look=rows nothing changes.
-const ROWS = new URLSearchParams(location.search).get('look') === 'rows';
+// Dec 24: compact tap-to-pick rows are the default for Listing Media on the default form. ?look=cards shows the old media-strip cards.
+// To undo: set ROWS to false (or git revert the "Make compact rows the default" commit).
+const ROWS = new URLSearchParams(location.search).get('look') !== 'cards';
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -114,7 +115,7 @@ const alcPhotoCount = () => { const z = tierNow(); return z?.kind === 'home' && 
 // Dec 11: on the default order form nothing is blocked by the package; a service the package covers can be checked again as an extra
 // (charged in full; the server gets extras:true). pkgCovers() is still the package's own list, for the "Also in your package" note.
 const pkgCovers = () => new Set(S.pkg ? svc(S.pkg)?.covers ?? [] : []);
-const rowsOn = () => ROWS && isNL() && !isLand(); // compact rows preview: services the package covers are "Included" and can't be added again
+const rowsOn = () => ROWS && isNL() && !isLand(); // compact rows: services the package covers are "Included" and can't be added again
 const covered = () => isNL() && !rowsOn() ? new Set() : pkgCovers();
 const inCart = () => { const c = new Set(S.items); if (S.pkg) c.add(S.pkg); return c; };
 const anyOf = (list, set) => (list || []).some(x => set.has(x));
@@ -588,7 +589,7 @@ const medIO = MEDIA_LOOK && 'IntersectionObserver' in window ? new IntersectionO
   f.onload = () => setTimeout(() => f.classList.add('on'), 700); e.target.appendChild(f);
 }), { rootMargin: '120px' }) : null;
 function medStart() { if (medIO && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) document.querySelectorAll('.nl-med[data-vimeo]').forEach(x => medIO.observe(x)); }
-// ===== Compact rows (Dec 24 preview, ?look=rows): one slim row per package; the picked one turns navy and opens.
+// ===== Compact rows (Dec 24, default): one slim row per package; the picked one turns navy and opens.
 // Individual Services and Add-Ons are one-line checkboxes in the same scroll. Styles: "Compact rows" block at the end of styles.css.
 NL.rowSub = {
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Everything you need to list',
@@ -2345,7 +2346,7 @@ Object.assign(window.kv, { siteEdit, siteMove, siteAddFact, siteSave });
 
 function render() {
   document.body.classList.toggle('dlx', S.view === 'delivery');
-  document.body.classList.toggle('rows', ROWS && S.view === 'book' && !isLand() && !isCustom()); // white page for the compact rows preview
+  document.body.classList.toggle('rows', ROWS && S.view === 'book' && !isLand() && !isCustom()); // white page for the compact rows
   if (S.view === 'paylink') { // payment link page: its own simple page
     document.body.classList.remove('landing'); $('landing').innerHTML = ''; vHeader();
     document.body.classList.add('in-portal'); $('main').classList.add('one'); $('main').classList.remove('wide');
