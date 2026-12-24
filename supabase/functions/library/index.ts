@@ -16,6 +16,10 @@
 //   job { jobId }                      -> progress / result
 //   delivery_preview { bookingId, locked? } -> exactly what the client download page would get (for checking)
 //   enable { bookingId, on }           -> switch an order to the R2 Media Library (owner only)
+//   queue_add { spiroOrderIds, hold? } -> server-side Spiro import queue (table spiro_import_queue): one order at a time, creates the HQ
+//                                         order if it's missing (an order already in HQ is never rewritten) and mirrors its media. Nothing is
+//                                         written to Dropbox. hold = new orders stay out of the client portal until queue_release.
+//   queue_status / queue_tick / queue_pause { on } / queue_release { spiroOrderIds } -> progress / start or un-stick / pause / show held orders
 //   selftest / cors                    -> R2 connection check / set the bucket's browser access rules (owner or hook)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { dbxApi, dropboxPathStream, dropboxUpload, dropboxConfigured } from './lib.ts';
@@ -111,10 +115,10 @@ async function newJob(bid: string, kind: string, state: any, total: number, by: 
 }
 async function saveJob(id: string, patch: any) { await admin.from('media_jobs').update({ ...patch, updated_at: now() }).eq('id', id); }
 // zips: one queued/running job per order is enough (it re-checks the fingerprint when it finishes)
-async function queueZips(bid: string, by: string | null = null) {
+async function queueZips(bid: string, by: string | null = null, keepCover = false) {
   const { data: open } = await admin.from('media_jobs').select('id, status, state').eq('booking_id', bid).eq('kind', 'zip').in('status', ['queued', 'running']).limit(1);
-  if (open?.length) { await saveJob(open[0].id, { state: { ...open[0].state, again: true } }); return open[0].id; }
-  return newJob(bid, 'zip', {}, 0, by);
+  if (open?.length) { await saveJob(open[0].id, { state: { ...open[0].state, again: true, keepCover: !!open[0].state?.keepCover && keepCover } }); return open[0].id; }
+  return newJob(bid, 'zip', keepCover ? { keepCover } : {}, 0, by);
 }
 
 async function runJob(jobId: string) {
@@ -133,14 +137,18 @@ async function runJob(jobId: string) {
     else if (job.kind === 'zip') finished = await stepZip(job, b, more);
     if (finished) {
       await saveJob(jobId, { status: 'done', done: job.total || job.done, state: job.state, report: job.report ?? null });
-      if (job.kind !== 'zip') await queueZips(b.id);
-      else if (job.state?.again) await queueZips(b.id);
-      await setCover(b).catch(e => console.error('cover', String(e)));
+      const keep = !!job.state?.keepCover;
+      if (job.kind !== 'zip') await queueZips(b.id, null, keep);
+      else if (job.state?.again) await queueZips(b.id, null, keep);
+      if (!keep) await setCover(b).catch(e => console.error('cover', String(e)));
     } else { await saveJob(jobId, { done: job.done, state: { ...job.state, handover: true }, report: job.report ?? null }); await kick(jobId); } // kick returns as soon as the next slice has started
   } catch (e) {
     console.error('job', job.kind, jobId, String((e as Error)?.stack || e));
     await saveJob(jobId, { status: 'failed', error: String((e as Error)?.message || e).slice(0, 500), state: job.state, done: job.done });
   }
+  // the import queue moves on when an order's photos (then its zip) are finished
+  const { data: end } = await admin.from('media_jobs').select('status').eq('id', jobId).maybeSingle();
+  if (end && ['done', 'failed'].includes(end.status) && ['spiro_import', 'zip'].includes(job.kind)) await queueKick();
 }
 
 /* ---------- Dropbox import ---------- */
@@ -309,8 +317,11 @@ async function findSpiroFolder(o: any) {
 }
 async function stepSpiro(job: any, b: any, more: () => boolean) {
   const st = job.state; st.i ??= 0; st.px ??= [];
-  while (st.i < st.work.length && more()) {
-    const w = st.work[st.i], id = crypto.randomUUID();
+  // a slice that was cut off may have saved more files than its counter says: never copy the same one twice
+  const got = new Set((await itemsOf(b.id)).filter(i => i.spiro_media_id).map(i => `${i.kind}:${i.spiro_media_id}`));
+  const one = async (w: any) => {
+    if (got.has(`${w.kind}:${w.sid}`)) return;
+    const id = crypto.randomUUID();
     const row: any = { id, booking_id: b.id, kind: w.kind, name: w.name, source: 'spiro', spiro_media_id: w.sid, position: w.pos, hidden: !!w.hidden, updated_at: now() };
     if (w.kind === 'photo') {
       const web = await fetchBytes(await fetch(w.web), 'Spiro web photo ' + w.name);
@@ -326,7 +337,13 @@ async function stepSpiro(job: any, b: any, more: () => boolean) {
     }
     const { error } = await admin.from('media_items').upsert(row);
     if (error) throw new Error(error.message);
-    st.i++; job.done = st.i;
+  };
+  while (st.i < st.work.length && more()) {
+    const batch = st.work.slice(st.i, st.i + 4);
+    const res = await Promise.allSettled(batch.map(one)); // let the whole batch settle, so a retry sees what was saved
+    const bad = res.find(r => r.status === 'rejected') as PromiseRejectedResult | undefined; if (bad) throw bad.reason;
+    st.i += batch.length; job.done = st.i;
+    await saveJob(job.id, { done: st.i });
   }
   if (st.i < st.work.length) return false;
   // videos and tour: links only (videos stay on Vimeo, tours where they're hosted). Filled in only if the order has none yet.
@@ -467,6 +484,122 @@ async function listFor(b: any) {
   return { links: b.spiro_links ?? null, imported: imported(b), items: out, jobs, zips: (zips ?? []).map(z => ({ ...z, current: z.sig === (cur as any)[z.variant] })), media_store: b.media_store, dropbox_path: b.dropbox_path, locked: locked(b) };
 }
 
+/* ---------- Spiro import queue (server-side; no HQ tab needed) ---------- */
+const fmtPhone = (p: string) => { const d = String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : (p || null); };
+function queueKick() {
+  const p = hookSecret().then(h => fetch(SELF, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hq-hook': h }, body: JSON.stringify({ action: 'queue_tick' }) }))
+    .then(r => r.body?.cancel()).catch(e => console.error('queue kick', String(e)));
+  return p;
+}
+// The client (matched on Spiro id, then email). An existing client's details are never changed here, only linked to Spiro.
+async function spiroClient(a: any) {
+  let { data: ag } = await admin.from('agents').select('id, spiro_agent_id').eq('spiro_agent_id', a.agentId).maybeSingle();
+  if (!ag && a.emailAddress) {
+    const { data: m } = await admin.from('agents').select('id, spiro_agent_id').eq('email', lc(a.emailAddress)).is('spiro_agent_id', null).limit(1);
+    if (m?.length) { ag = m[0]; await admin.from('agents').update({ spiro_agent_id: a.agentId }).eq('id', ag.id); }
+  }
+  if (ag) return ag.id as string;
+  let companyId: string | null = null;
+  if (a.companyId) {
+    const { data: co } = await admin.from('companies').select('id').eq('spiro_company_id', a.companyId).maybeSingle();
+    companyId = co?.id ?? null;
+    if (!companyId) {
+      const { data: byName } = await admin.from('companies').select('id').eq('name', a.companyName).limit(1);
+      if (byName?.length) { companyId = byName[0].id; await admin.from('companies').update({ spiro_company_id: a.companyId }).eq('id', companyId); }
+      else {
+        const c = (await spiro(`/companies/${a.companyId}`))?.data;
+        const { data: n, error } = await admin.from('companies').insert({ name: a.companyName, spiro_company_id: a.companyId, admin_email: c?.contact?.emailAddress || c?.adminEmail || null, admin_phone: c?.contact?.phoneNumber || c?.adminPhone || null }).select('id').single();
+        if (error) throw new Error('company: ' + error.message); companyId = n.id;
+      }
+    }
+  }
+  const { data: n, error } = await admin.from('agents').insert({ spiro_agent_id: a.agentId, full_name: `${a.firstName ?? ''} ${a.lastName ?? ''}`.trim(), first_name: a.firstName, last_name: a.lastName,
+    email: lc(a.emailAddress) || null, phone: fmtPhone(a.phoneNumber), company_id: companyId, brokerage: a.companyName || null, preferences: 'Imported from Spiro' }).select('id').single();
+  if (error) throw new Error('client: ' + error.message);
+  const pic = (await spiro(`/agents/${a.agentId}`))?.data?.media?.profilePictureUrl;
+  if (pic) try {
+    const r = await fetch(pic), path = `spiro/${a.agentId}.jpg`;
+    if (r.ok) {
+      const up = await admin.storage.from('agent-photos').upload(path, new Uint8Array(await r.arrayBuffer()), { contentType: r.headers.get('content-type') || 'image/jpeg', upsert: true, cacheControl: '31536000' });
+      if (!up.error) await admin.from('agents').update({ photo_url: admin.storage.from('agent-photos').getPublicUrl(path).data.publicUrl, photo_path: path }).eq('id', n.id);
+    }
+  } catch (e) { console.error('client photo', String(e)); }
+  return n.id as string;
+}
+// A new HQ order from a delivered Spiro order: same fields as the first Spiro import (dropbox function), without the Dropbox writes
+async function createFromSpiro(sid: string, hold: boolean) {
+  const base = `/orders/${sid}`, o = (await spiro(base))?.data;
+  if (!o) throw new Error('That order is not in Spiro.');
+  if (o.lifecycle?.isCancelled || !o.website?.deliveredAt) throw new Error('Only delivered Spiro orders are imported.');
+  const services = (await spiro(base + '/services'))?.data ?? [];
+  const appts = ((await spiro(base + '/appointments'))?.data ?? []).filter((x: any) => !x.events?.cancelledAt && x.status !== 'Cancelled')
+    .sort((x: any, y: any) => String(x.events?.arrivalWindowStart).localeCompare(String(y.events?.arrivalWindowStart)));
+  const invoices = (await spiro(base + '/invoices'))?.data ?? [];
+  const a = o.agent, addr = o.property.address, pr = o.pricing, agentId = await spiroClient(a);
+  const companyPays = !!pr.companyPaysAllInvoices;
+  const inv = invoices.map((i: any) => ({ id: i.invoiceId, ref: i.referenceNumber, status: i.status, payee: i.payee?.payeeType, payee_name: i.payee?.companyName || i.payee?.agentName,
+    total: i.amount?.total ?? null, due: i.amount?.amountDue ?? null, created: i.dateCreated, paid_at: i.dateFullyPaid, orders: i.orderCount }));
+  const settled = inv.filter((i: any) => i.payee === (companyPays ? 'Company' : 'Agent')).find((i: any) => i.status === 'Paid' && i.paid_at);
+  const total = +pr.totalSalePrice || 0, paid = !!settled || total === 0;
+  const row: any = {
+    spiro_order_id: sid, order_no: o.identity.trackingCode, source: 'spiro', agent_id: agentId,
+    // held: the portal leaves out 'requested' + 'unpaid', and no property website is made until it's completed
+    status: hold ? 'requested' : 'completed', payment_status: hold ? 'unpaid' : paid ? 'paid' : 'unpaid',
+    client_name: `${a.firstName ?? ''} ${a.lastName ?? ''}`.trim(), client_email: lc(a.emailAddress) || null, client_phone: fmtPhone(a.phoneNumber),
+    address: addr.streetAddress, unit: addr.unitNumber || null, city: addr.city, state: addr.stateOrProvince, zip: addr.postalCode,
+    sqft: o.property.specs?.squareFeet || null, shoot_start: appts[0]?.events?.arrivalWindowStart || null,
+    items: [{ kind: 'package', name: o.bundle?.name || 'Spiro order', price: total, includes: services.map((s: any) => String(s.name).trim()) },
+      ...(o.addOns ?? []).map((x: any) => ({ kind: 'service', name: String(x.name || '').trim(), price: 0 }))],
+    subtotal: total, total, created_at: o.identity.dateSubmitted, delivered_at: o.website.deliveredAt,
+    invoice: true, require_payment: false, bill_to: companyPays ? 'company' : 'agent', spiro_invoices: inv,
+    paid, paid_at: settled?.paid_at || null, paid_method: settled ? 'spiro' : null, paid_note: settled ? `Paid in Spiro · invoice ${settled.ref}` : null,
+    media_store: 'r2', imported_at: now(), updated_at: now(),
+  };
+  const who = appts[0]?.photographer?.name;
+  if (who) { const { data: tm } = await admin.from('team_members').select('id').eq('full_name', who).limit(1); if (tm?.length) row.photographer_id = tm[0].id; }
+  const { data: b, error } = await admin.from('bookings').insert(row).select('id').single();
+  if (error) throw new Error(error.message);
+  // new orders pick up the client's "require payment" setting; these were already delivered in Spiro
+  await admin.from('bookings').update({ require_payment: false }).eq('id', b.id);
+  return b.id as string;
+}
+async function saveQ(sid: string, patch: any) { const { error } = await admin.from('spiro_import_queue').update({ ...patch, updated_at: now() }).eq('spiro_order_id', sid); if (error) throw new Error(error.message); }
+// One step of the queue. Safe to call any time: it un-sticks the current order, or starts the next one.
+async function queueTick() {
+  const { data: cur } = await admin.from('spiro_import_queue').select('*').eq('status', 'running').limit(1).maybeSingle();
+  if (cur) {
+    const age = Date.now() - new Date(cur.updated_at).getTime();
+    if (!cur.job_id) { if (age < 240_000) return; await saveQ(cur.spiro_order_id, { status: cur.attempts >= 3 ? 'failed' : 'queued', error: 'Timed out while reading the order.' }); return queueTick(); }
+    const { data: jobs } = await admin.from('media_jobs').select('*').eq('booking_id', cur.booking_id).gte('created_at', cur.started_at).order('created_at');
+    const job = (jobs ?? []).find(j => j.id === cur.job_id), open = (jobs ?? []).find(j => ['queued', 'running'].includes(j.status)), bad = (jobs ?? []).find(j => j.status === 'failed');
+    if (bad) { await saveQ(cur.spiro_order_id, cur.attempts < 3 ? { status: 'queued', job_id: null, error: bad.error } : { status: 'failed', error: bad.error }); return queueTick(); }
+    if (open) { if (Date.now() - new Date(open.updated_at).getTime() > 160_000) await kick(open.id); return; }
+    if (job && !(jobs ?? []).some(j => j.kind === 'zip')) return; // the zip is about to be queued
+    await saveQ(cur.spiro_order_id, { status: 'done', error: null, report: job?.report ?? null, finished_at: now() });
+  }
+  const { data: next } = await admin.from('spiro_import_queue').select('*').eq('status', 'queued').order('position').limit(1).maybeSingle();
+  if (!next) return;
+  // the table allows one running row, so two ticks can't both start an order
+  const { data: mine } = await admin.from('spiro_import_queue').update({ status: 'running', job_id: null, attempts: next.attempts + 1, started_at: now(), updated_at: now() }).eq('spiro_order_id', next.spiro_order_id).eq('status', 'queued').select('spiro_order_id');
+  if (!mine?.length) return;
+  const sid = next.spiro_order_id;
+  try {
+    const { data: ex } = await admin.from('bookings').select('id, cover_url').eq('spiro_order_id', sid).maybeSingle();
+    let bid = ex?.id as string | undefined, created = next.created_order;
+    if (!bid) { bid = await createFromSpiro(sid, next.hold); created = true; }
+    else await admin.from('bookings').update({ media_store: 'r2' }).eq('id', bid);
+    await saveQ(sid, { booking_id: bid, created_order: created });
+    const b = await booking(bid), p = await planSpiro(b, sid);
+    await admin.from('bookings').update({ spiro_links: { ...(b.spiro_links ?? {}), ...p.links } }).eq('id', bid);
+    const jobId = await newJob(bid, 'spiro_import', { work: p.work, spiroCounts: p.spiroCounts, vids: p.vids, tourUrls: p.tourUrls, code: p.code, keepCover: !created && !!ex?.cover_url }, p.work.length, null);
+    await saveQ(sid, { job_id: jobId });
+  } catch (e) {
+    const msg = String((e as Error)?.message || e).slice(0, 500); console.error('queue', sid, msg);
+    await saveQ(sid, { status: next.attempts + 1 < 3 ? 'queued' : 'failed', error: msg });
+    await new Promise(r => setTimeout(r, 5000)); await queueKick();
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
   try {
@@ -481,6 +614,39 @@ Deno.serve(async (req) => {
       // @ts-ignore EdgeRuntime is provided by Supabase
       if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(p); else await p;
       return json(req, { ok: true });
+    }
+    if (a === 'queue_tick') {
+      if (!me.internal) throw new Bad('Internal only.', 403);
+      const p = queueTick().catch(e => console.error('queue_tick', String(e?.stack || e)));
+      // @ts-ignore EdgeRuntime is provided by Supabase
+      if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(p); else await p;
+      return json(req, { ok: true });
+    }
+    if (a.startsWith('queue_')) {
+      if (!me.owner) throw new Bad('Owner only.', 403);
+      const ids = ((body.spiroOrderIds as string[]) ?? []).filter(x => /^[0-9a-f-]{36}$/i.test(x));
+      if (a === 'queue_add') {
+        const { data: last } = await admin.from('spiro_import_queue').select('position').order('position', { ascending: false }).limit(1);
+        const at = (last?.[0]?.position ?? 0) + 1;
+        const { error } = await admin.from('spiro_import_queue').upsert(ids.map((id, i) => ({ spiro_order_id: id, position: at + i, hold: body.hold !== false })), { onConflict: 'spiro_order_id', ignoreDuplicates: true });
+        if (error) throw new Error(error.message);
+        await queueKick(); return json(req, { ok: true, asked: ids.length });
+      }
+      if (a === 'queue_pause') { // finishes the current order, then waits
+        await admin.from('spiro_import_queue').update({ status: body.on === false ? 'queued' : 'paused' }).eq('status', body.on === false ? 'paused' : 'queued');
+        if (body.on === false) await queueKick(); return json(req, { ok: true });
+      }
+      if (a === 'queue_release') {
+        const { data: qs } = await admin.from('spiro_import_queue').select('spiro_order_id, booking_id').in('spiro_order_id', ids).eq('hold', true).eq('created_order', true).eq('status', 'done');
+        for (const r of qs ?? []) {
+          const { data: bk } = await admin.from('bookings').select('paid').eq('id', r.booking_id).single();
+          await admin.from('bookings').update({ status: 'completed', payment_status: bk!.paid ? 'paid' : 'unpaid', updated_at: now() }).eq('id', r.booking_id).eq('status', 'requested');
+          await admin.from('tours_3d').delete().eq('booking_id', r.booking_id).eq('status', 'waiting'); // old orders aren't new tour work
+          await saveQ(r.spiro_order_id, { hold: false });
+        }
+        return json(req, { released: qs?.length ?? 0 });
+      }
+      if (a === 'queue_status') { const { data } = await admin.from('spiro_import_queue').select('*').order('position').limit(1000); return json(req, { queue: data }); }
     }
     if (a === 'selftest') {
       const key = `selftest/${crypto.randomUUID()}.txt`, txt = 'knox view r2 ' + now();
