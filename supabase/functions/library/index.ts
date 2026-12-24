@@ -100,9 +100,13 @@ const imported = (b: any) => !!b.spiro_order_id || b.source === 'spiro';
 const locked = (b: any) => !b.paid && b.require_payment !== false;
 
 /* ---------- jobs (run in the background, one slice per invocation, handing over to the next) ---------- */
+// Started by the database (pg_net), not by this function calling itself: Supabase rate-limits long chains of self-calls.
+async function start(body: any) {
+  const { error } = await admin.rpc('library_kick', { body });
+  if (error) console.error('kick', error.message);
+}
 function kick(jobId: string) {
-  const p = hookSecret().then(h => fetch(SELF, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hq-hook': h }, body: JSON.stringify({ action: 'run', jobId }) }))
-    .then(r => r.body?.cancel()).catch(e => console.error('kick', String(e)));
+  const p = start({ action: 'run', jobId });
   // @ts-ignore EdgeRuntime is provided by Supabase
   if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(p);
   return p;
@@ -155,7 +159,7 @@ async function runJob(jobId: string) {
   }
   // the import queue moves on when an order's photos (then its zip) are finished
   const { data: end } = await admin.from('media_jobs').select('status').eq('id', jobId).maybeSingle();
-  if (end && ['done', 'failed'].includes(end.status) && ['spiro_import', 'zip'].includes(job.kind)) await queueKick();
+  if (end && (end.status === 'failed' || (end.status === 'done' && job.kind === 'zip')) && ['spiro_import', 'zip'].includes(job.kind)) await queueKick();
 }
 
 /* ---------- Dropbox import ---------- */
@@ -498,11 +502,7 @@ async function listFor(b: any) {
 
 /* ---------- Spiro import queue (server-side; no HQ tab needed) ---------- */
 const fmtPhone = (p: string) => { const d = String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : (p || null); };
-function queueKick() {
-  const p = hookSecret().then(h => fetch(SELF, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hq-hook': h }, body: JSON.stringify({ action: 'queue_tick' }) }))
-    .then(r => r.body?.cancel()).catch(e => console.error('queue kick', String(e)));
-  return p;
-}
+const queueKick = () => start({ action: 'queue_tick' });
 // The client (matched on Spiro id, then email). An existing client's details are never changed here, only linked to Spiro.
 class Unsure extends Error {}
 async function spiroClient(a: any) {
