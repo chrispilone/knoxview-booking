@@ -1426,7 +1426,7 @@ body.rows,html:has(body.rows){background:#fff}
 .nr-pk,.nr-s{border:1px solid #dfe3ea;border-radius:12px;background:#fff;color:#1f3c66;transition:background-color .2s,border-color .2s,color .2s}
 .nr-pk{overflow:hidden;min-width:0}
 .nr-h,.nr-s{font:inherit;text-align:left;cursor:pointer;width:100%;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;-webkit-tap-highlight-color:transparent}
-.nr-h{min-height:68px;padding:10px 16px;border:0;background:none;color:inherit}
+.nr-h{min-height:58px;padding:10px 16px;border:0;background:none;color:inherit}
 .nr-s{min-height:48px;padding:8px 16px}
 .nr-rad{width:22px;height:22px;border-radius:50%;border:1.5px solid #8793a5;background:#fff}
 .nr-box{width:20px;height:20px;margin-left:1px;border-radius:5px;border:1.5px solid #8793a5;background:#fff;display:grid;place-items:center}
@@ -1435,12 +1435,10 @@ body.rows,html:has(body.rows){background:#fff}
 .nr-n{font-weight:600;font-size:16px;line-height:1.3}
 .nr-t .nr-n{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;font-weight:700}
 .nr-n em{font:600 11px/1 var(--bf);background:#e7edf6;color:#1f3c66;border-radius:20px;padding:4px 8px}
-.nr-d{display:block;margin-top:2px;font-size:13.5px;line-height:1.3;color:#5f7389;transition:color .2s}
 .nr-p{font-weight:700;font-size:16px;line-height:1.3;text-align:right;white-space:nowrap}
 .nr-s .nr-p{font-weight:600}
 .nr-p small{display:block;margin-top:2px;font-weight:500;font-size:13px;color:#bccadc}
 .nr-pk.on,.nr-s.on{background:#1f3c66;border-color:#1f3c66;color:#fff}
-.nr-pk.on .nr-d{color:#d3deec}
 .nr-pk.on .nr-rad{border:7px solid #fff;background:#1f3c66}
 .nr-s.on .nr-box{border-color:#fff}
 .nr-s.on .nr-box svg{opacity:1}
@@ -1465,4 +1463,4 @@ html[data-look~=media] .nr-m .nl-med::after{background:linear-gradient(to bottom
 .nr-add .nr-box{background:transparent;border-color:#e7edf6}
 .nr-add .nr-s.on .nr-box{background:#fff}
 .nr-k{margin:26px 0 10px;font:700 17px/1.25 var(--bf);letter-spacing:0;text-transform:none;color:#1f3c66}
-@media(prefers-reduced-motion:reduce){.nr-pk,.nr-s,.nr-d,.nr-x,.nr-pk.on .nr-x{transition:none}}
+@media(prefers-reduced-motion:reduce){.nr-pk,.nr-s,.nr-x,.nr-pk.on .nr-x{transition:none}}

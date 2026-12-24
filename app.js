@@ -591,12 +591,6 @@ const medIO = MEDIA_LOOK && 'IntersectionObserver' in window ? new IntersectionO
 function medStart() { if (medIO && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) document.querySelectorAll('.nl-med[data-vimeo]').forEach(x => medIO.observe(x)); }
 // ===== Compact rows (Dec 24, default): one slim row per package; the picked one turns navy and opens.
 // Individual Services and Add-Ons are one-line checkboxes in the same scroll. Styles: "Compact rows" block at the end of styles.css.
-NL.rowSub = {
-  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Everything you need to list',
-  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Base + Zillow 3D Tour',
-  '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Base + Social Media Reel',
-  '271ce816-6215-4ead-b063-d4ae920276bc': 'Tour, reel and Agent Intro/Outro',
-};
 const rowSeen = new Set(); // packages opened so far: their photo/video strip stays in place so a reel picks up where it left off
 function vRows() {
   if (S.pkg) rowSeen.add(S.pkg);
@@ -610,7 +604,7 @@ function vRows() {
     const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.parts[p.id] || []).map(svc), badge = NL.badge[p.id];
     const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
     const adds = (NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id));
-    return `<div class="nr-pk${on ? ' on' : ''}"><button type="button" class="nr-h" onclick="kv.rowPick('${p.id}',this)" aria-pressed="${on}" aria-expanded="${on}" aria-controls="nr-${p.id}"><span class="nr-rad"></span><span class="nr-t"><span class="nr-n">${esc(p.name)}${badge ? `<em>${esc(badge)}</em>` : ''}</span><span class="nr-d">${esc(NL.rowSub[p.id] || p.description || '')}</span></span><span class="nr-p">${money(pr)}${on && reg > pr ? `<small>reg. <s>${money(reg)}</s></small>` : ''}</span></button><div class="nr-x" id="nr-${p.id}"${on ? '' : ' inert'}><div class="nr-in"><div class="nr-m">${rowSeen.has(p.id) && NL.med[p.id] ? nlMed(p.id) : '<div class="nl-med off"></div>'}${nlChip(p.id)}</div><ul class="nr-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul>${adds.length ? `<div class="nr-add">${adds.map(s => row(s, true)).join('')}</div>` : ''}</div></div></div>`;
+    return `<div class="nr-pk${on ? ' on' : ''}"><button type="button" class="nr-h" onclick="kv.rowPick('${p.id}',this)" aria-pressed="${on}" aria-expanded="${on}" aria-controls="nr-${p.id}"><span class="nr-rad"></span><span class="nr-t"><span class="nr-n">${esc(p.name)}${badge ? `<em>${esc(badge)}</em>` : ''}</span></span><span class="nr-p">${money(pr)}${on && reg > pr ? `<small>reg. <s>${money(reg)}</s></small>` : ''}</span></button><div class="nr-x" id="nr-${p.id}"${on ? '' : ' inert'}><div class="nr-in"><div class="nr-m">${rowSeen.has(p.id) && NL.med[p.id] ? nlMed(p.id) : '<div class="nl-med off"></div>'}${nlChip(p.id)}</div><ul class="nr-inc">${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul>${adds.length ? `<div class="nr-add">${adds.map(s => row(s, true)).join('')}</div>` : ''}</div></div></div>`;
   };
   const ind = NL.cats.flatMap(c => c.ids).map(svc).filter(Boolean), xs = S.pkg ? NL.EXTRAS.map(svc).filter(Boolean) : [];
   return `<section class="sec nlr"><div class="nr-g">${pk.map(card).join('')}</div><h3 class="nr-k">Individual Services</h3><div class="nr-g">${ind.map(s => row(s)).join('')}</div><div class="nr-xs">${xs.length ? `<h3 class="nr-k">Add-Ons</h3><div class="nr-g">${xs.map(s => row(s)).join('')}</div>` : ''}</div></section>`;
