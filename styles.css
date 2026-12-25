@@ -1524,3 +1524,30 @@ html[data-look~=media] .bx-m .nl-chip{top:auto;right:auto;bottom:16px;left:16px;
 /* Header logo (Dec 25): just the roof from the Knox View logo. The name stays for screen readers. To undo: put the h1 "Knox View" + small "Real Estate Media" back in index.html and delete this block. */
 .brand .logo .roof{display:block;width:118px;height:auto;color:var(--headline)}
 .brand .logo h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Checkbox cards (Dec 25): short photo banner fading into a solid slate card with a Select checkbox row. To undo: set CHECKS to false in app.js. */
+.ck-g{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+.ck-c{--c:#3e5064;min-width:0;border-radius:16px;background:var(--c);color:#fff;overflow:hidden;transition:background-color .2s,box-shadow .2s}
+.ck-c.on{box-shadow:0 0 0 2px #fff,0 0 0 5px #9aa5b1}
+.ck-c.off{--c:#5f7085}
+.ck-h{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ck-h:focus-visible{outline:3px solid #9aa5b1;outline-offset:-3px;border-radius:16px}
+.ck-m{position:relative;height:124px;background:center/cover no-repeat}
+.ck-m::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 45%,var(--c))}
+.ck-c.off .ck-m::before{content:"";position:absolute;inset:0;background:rgba(95,112,133,.45)}
+.ck-m em{position:absolute;z-index:1;top:12px;left:12px;padding:7px 12px;border-radius:20px;background:#fff;color:#3e5064;font:700 12.5px/1 var(--bf)}
+.ck-t{padding:4px 18px 18px}
+.ck-t h3{font:700 27px/1.15 var(--bf);letter-spacing:-.01em;text-transform:none;color:#fff}
+.ck-r{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;border-bottom:1px solid rgba(255,255,255,.22);padding-bottom:10px}
+.ck-box{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid #fff;display:grid;place-items:center}
+.ck-box svg{width:15px;height:15px;stroke:#3e5064;opacity:0}
+.ck-c.on .ck-box{background:#fff}
+.ck-c.on .ck-box svg{opacity:1}
+.ck-s{flex:1;font-weight:600;font-size:16px}
+.ck-p{font-weight:700;font-size:23px;line-height:1.2;white-space:nowrap}
+.ck-p small{margin-right:9px;font-weight:500;font-size:13.5px;color:#e8ebef}
+.ck-t ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;font-size:15px;line-height:1.35}
+.ck-t li{display:flex;gap:10px;align-items:baseline}
+.ck-t li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#c3cad2;transform:translateY(-2px)}
+.ck .nr-add{padding:0 18px 18px}
+@media(prefers-reduced-motion:reduce){.ck-c{transition:none}}

@@ -11,6 +11,8 @@ const ROWS = new URLSearchParams(location.search).get('look') !== 'cards';
 // Dec 25: big media package cards + tap-to-add service tiles ("bundles"). ?look=rows shows the compact rows again.
 // To undo: set BUNDLES to false.
 const BUNDLES = new URLSearchParams(location.search).get('look') !== 'rows';
+// Dec 25 (later): checkbox cards, a mix of the Dec 11 photo cards and the Dec 18 solid cards.
+const CHECKS = new URLSearchParams(location.search).get('look') === 'checks';
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -632,7 +634,32 @@ function vBundles() {
     <div class="bx-xs">${xs.length ? `<h3 class="bx-k">Add-Ons</h3><div class="bx-l">${xs.map(s => tile(s, true)).join('')}</div>` : ''}</div>
     <h3 class="bx-k">${S.pkg ? 'Individual Services' : 'Or Build Your Own'}</h3><div class="bx-l">${ind.map(s => tile(s, !!S.pkg)).join('')}</div></section>`;
 }
+// ===== Checkbox cards (Dec 25): short photo banner fading into a solid slate card, big white name, Select checkbox row with the price, inclusions.
+// Add-Ons and Individual Services are one-line checkboxes. Styles: "Checkbox cards" block at the end of styles.css.
+function vChecks() {
+  const cov = covered(), at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
+  const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => at(a.id) - at(b.id) || a.sort_order - b.sort_order);
+  const row = (s, plus) => {
+    const inc = cov.has(s.id), on = !inc && S.items.has(s.id);
+    return `<button type="button" class="nr-s${on ? ' on' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"${inc ? ' disabled' : ''}><span class="nr-box">${CHECK}</span><span class="nr-n">${esc(s.name)}</span><span class="nr-p">${inc ? 'Included' : (plus ? '+' : '') + money(svcPrice(s))}</span></button>`;
+  };
+  const card = p => {
+    const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.parts[p.id] || []).map(svc), badge = NL.badge[p.id];
+    const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
+    const adds = on ? (NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id)) : [], pick = `kv.rowPick('${p.id}',this)`;
+    return `<div class="ck-c${on ? ' on' : S.pkg ? ' off' : ''}"><div class="ck-h" role="checkbox" tabindex="0" aria-checked="${on}" aria-label="${esc(p.name)}, ${money(pr)}" onclick="${pick}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${pick}}">
+      <div class="ck-m" style="background-image:url('/img/svc/${NL.img[p.id] || 'essentials'}.jpg')">${badge ? `<em>${esc(badge)}</em>` : ''}</div>
+      <div class="ck-t"><h3>${esc(p.name)}</h3>
+      <div class="ck-r"><span class="ck-box">${CHECK}</span><span class="ck-s">${on ? 'Selected' : 'Select'}</span><span class="ck-p">${reg > pr ? `<small>reg. <s>${money(reg)}</s></small>` : ''}${money(pr)}</span></div>
+      <ul>${(p.includes || []).map(i => `<li>${esc(incLabel(i))}</li>`).join('')}</ul></div></div>${adds.length ? `<div class="nr-add">${adds.map(s => row(s, true)).join('')}</div>` : ''}</div>`;
+  };
+  const ind = NL.ind.map(svc).filter(Boolean), xs = S.pkg ? NL.EXTRAS.filter(id => !NL.ind.includes(id)).map(svc).filter(Boolean) : [];
+  return `<section class="sec nlr ck"><div class="ck-g">${pk.map(card).join('')}</div>
+    <div class="nr-xs">${xs.length ? `<h3 class="nr-k">Add-Ons</h3><div class="nr-g">${xs.map(s => row(s, true)).join('')}</div>` : ''}</div>
+    <h3 class="nr-k">Individual Services</h3><div class="nr-g">${ind.map(s => row(s, !!S.pkg)).join('')}</div></section>`;
+}
 function vRows() {
+  if (CHECKS) return vChecks();
   if (BUNDLES) return vBundles();
   if (S.pkg) rowSeen.add(S.pkg);
   const cov = covered(), at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
