@@ -232,7 +232,7 @@ function stripeReady() {
   if (!stripe) stripe = window.Stripe(pk);
   return true;
 }
-const appearance = { theme: 'stripe', variables: { colorPrimary: '#1d3250', colorText: '#44546b', colorDanger: '#b0413e', fontFamily: 'Figtree, system-ui, sans-serif', borderRadius: '8px' } };
+const appearance = { theme: 'stripe', variables: { colorPrimary: '#3e5064', colorText: '#44546b', colorDanger: '#b0413e', fontFamily: 'Figtree, system-ui, sans-serif', borderRadius: '8px' } };
 
 // "Submit Order": no card now, payment upon delivery (the `order` function books it and adds it to the calendar)
 async function submitOrder() {
@@ -772,19 +772,19 @@ function vServices(inline) {
       ${s.description ? `<div class="meta">${esc(s.description)}</div>` : ''}</button>`;
   };
   const st = S.config.settings;
-  const large = false ? `<section class="sec"><div class="sec-h"><i style="background:#8ca6cc"></i><h2>Property Add-Ons</h2></div>
+  const large = false ? `<section class="sec"><div class="sec-h"><i style="background:#9aa5b1"></i><h2>Property Add-Ons</h2></div>
       <p class="d">For larger homes and properties with extra structures.</p><div class="grid">
       <button class="card sq small-card ${S.adu ? 'sel' : ''}" onclick="kv.toggleAdu()" aria-pressed="${S.adu}"><span class="tick">${CHECK}</span>
       <h3>${esc(st.large_label)}</h3><div class="price">${money(largeFeeShown())}</div><div class="meta">Over ${Number(st.large_sqft).toLocaleString()} sq ft, or an ADU / guest house / extra structure</div></button></div></section>` : '';
   if (isV2()) { // one page: Packages → Social Media Reels → À La Carte Services
     const rl = reelsList(), alc = alacarte();
-    return `<section class="sec"><div class="sec-h"><i style="background:#1d3250"></i><h2>Listing Media Packages</h2></div>
+    return `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>Listing Media Packages</h2></div>
       <p class="d">Everything your listing needs. Every package includes a property website and marketing kit.</p>
       ${S.pkg ? `<p class="pkg-note">${esc(svc(S.pkg).name)} selected. Tap it again to choose a different package.</p>` : ''}<div class="pkgs">${pk}</div></section>
     ${rl.length ? `<section class="sec v2-sec"><div class="sec-h"><i style="background:#2b5c96"></i><h2>Social Media Reels</h2></div>
       <p class="d">Vertical videos made for Instagram, Facebook and TikTok. Add one to a package or book it on its own.</p>
       <div class="list">${rl.map(row).join('')}</div></section>` : ''}
-    ${alc.length ? `<section class="sec v2-sec"><div class="sec-h"><i style="background:#1f3c66"></i><h2>À La Carte Services</h2></div>
+    ${alc.length ? `<section class="sec v2-sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>À La Carte Services</h2></div>
       <p class="d">${S.pkg ? `Add services to your ${esc(svc(S.pkg).name)} package, or book any service on its own.` : 'Need just one thing? Book any service on its own.'} A basic floor plan is included with every photo shoot.</p>
       <div class="list">${alc.map(row).join('')}</div></section>` : ''}
     ${inline ? '' : `<div class="nav"><button class="btn o" onclick="kv.go(0)">Back</button><button class="btn" onclick="kv.go(2)" ${inCart().size ? '' : 'disabled'}>Continue to schedule</button></div>`}`;
@@ -795,11 +795,11 @@ function vServices(inline) {
       <button type="button" role="tab" aria-selected="${tab === 'pkg'}" class="${tab === 'pkg' ? 'on' : ''}" onclick="kv.svcTab('pkg')">Packages${S.pkg ? ' <i>1</i>' : ''}</button>
       <button type="button" role="tab" aria-selected="${tab === 'alc'}" class="${tab === 'alc' ? 'on' : ''}" onclick="kv.svcTab('alc')">À La Carte${nAlc ? ` <i>${nAlc}</i>` : ''}</button></div>`;
   return `${isLand() || onlyOne ? '' : tabs}
-    ${tab === 'pkg' ? `<section class="sec"><div class="sec-h"><i style="background:#1d3250"></i><h2>${isLand() ? 'Land Media Packages' : isCustom() ? esc(PAGE().title) + ' Packages' : 'Listing Media Packages'}</h2></div>
+    ${tab === 'pkg' ? `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>${isLand() ? 'Land Media Packages' : isCustom() ? esc(PAGE().title) + ' Packages' : 'Listing Media Packages'}</h2></div>
       ${S.pkg ? `<p class="pkg-note">${esc(svc(S.pkg).name)} selected. Tap it again to choose a different package.</p>` : ''}<div class="pkgs">${pk}</div>
       </section>
     ${SHOW_UPSELLS && ups ? `<section class="sec">${ups}</section>` : ''}`
-    : `<section class="sec"><div class="sec-h"><i style="background:#1f3c66"></i><h2>À La Carte Services</h2></div>
+    : `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>À La Carte Services</h2></div>
       <p class="d">${S.pkg ? `Add services to your ${esc(svc(S.pkg).name)} package, or book any service on its own.` : 'Need just one thing? Book any service on its own.'} A basic floor plan is included with every photo shoot.</p>
       <div class="list">${alacarte().map(row).join('')}</div>
       ${onlyOne ? '' : `<p class="svc-switch"><a href="javascript:kv.svcTab('pkg')">← Back to packages</a></p>`}</section>`}
@@ -850,7 +850,7 @@ function field(key, label, obj, opt = {}) {
 function vProperty() {
   const st = S.config.settings;
   const big = largeOn() && !S.adu;
-  return `<section class="sec"><div class="sec-h"><i style="background:#1d3250"></i><h2>Property</h2></div>
+  return `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>Property</h2></div>
     <p class="d">Where are we shooting?</p>
     <div class="panel"><div class="fg pairs">
       ${field('street', 'Street address', 'addr', { full: true, ph: '123 Mountain View Dr', ac: 'address-line1' })}
@@ -923,7 +923,7 @@ function vSchedule(inline) {
         : !S.slotsLoading ? '<div class="hint" style="margin-top:12px">No open times these two weeks. Try the next two weeks.</div>' : ''}
     </div>`;
   }
-  return `<section class="sec">${inline ? '' : '<div class="sec-h"><i style="background:#1d3250"></i><h2>Schedule</h2></div>'}
+  return `<section class="sec">${inline ? '' : '<div class="sec-h"><i style="background:#3e5064"></i><h2>Schedule</h2></div>'}
     <p class="d">Estimated time on site: <b>${dur}</b>.</p>
     <div class="panel">
       <p class="sg-q">Will any of these times work for you?</p>
@@ -941,7 +941,7 @@ function vReview(inline) {
   const a = S.addr, when = S.start ? new Date(S.start).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + S.startLabel : '';
   const locked = !!S.checkout;
   const payLabels = { save_card: ['Save card now, charge on delivery', 'Your card is charged when your media is delivered.'], pay_now: ['Pay in full now', ''] };
-  return `<section class="sec"><div class="sec-h"><i style="background:#1d3250"></i><h2>Your details</h2></div>
+  return `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>Your details</h2></div>
     ${S.session ? `<p class="d">Signed in as ${esc(S.session.user.email)}.</p>` : `<p class="d">Booked with us before? <a href="#account">Sign in</a> to see all your orders in one place.</p>`}
     <div class="panel"><fieldset ${locked ? 'disabled' : ''} style="border:0;padding:0;margin:0"><div class="fg">
       ${field('first', 'First name', 'contact', { ac: 'given-name' })}
@@ -951,7 +951,7 @@ function vReview(inline) {
       ${field('brokerage', 'Brokerage', 'contact', { req: false, full: true, ac: 'organization' })}
       ${field('notes', 'Notes for the photographer', 'contact', { req: false, full: true, area: true })}
     </div></fieldset></div></section>
-    <section class="sec"><div class="sec-h"><i style="background:#1d3250"></i><h2>Review &amp; pay</h2></div>
+    <section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>Review &amp; pay</h2></div>
     <div class="panel review"><dl style="margin:0">
       <dt>Property</dt><dd>${esc(a.street)}${a.unit ? ', ' + esc(a.unit) : ''}, ${esc(a.city)}, ${esc(a.state)} ${esc(a.zip)}<br><span class="hint">${esc(a.sqftLabel)}${a.occupancy ? ' · ' + esc(a.occupancy) : ''}</span></dd>
       <dt>Appointment</dt><dd>${esc(when)}</dd>
