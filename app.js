@@ -10,7 +10,7 @@ const MEDIA_LOOK = true;
 const ROWS = new URLSearchParams(location.search).get('look') !== 'cards';
 // Dec 25: big media package cards + tap-to-add service tiles ("bundles"). ?look=rows shows the compact rows again.
 // To undo: set BUNDLES to false.
-const BUNDLES = new URLSearchParams(location.search).get('look') === 'bundles';
+const BUNDLES = new URLSearchParams(location.search).get('look') !== 'rows';
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -604,7 +604,7 @@ NL.line = {
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Everything in Base, plus a reel made for social media.',
   '271ce816-6215-4ead-b063-d4ae920276bc': 'The Premium Reel, the Zillow 3D Tour and an agent intro in one shoot.',
 };
-NL.thumb = { [NL.PHOTO]: 'ex/essentials/living', [NL.DRONE]: 'ex/premium/aerial-yard', [NL.ZIL]: 'ex/zillow/kitchen-living', [NL.AFR]: 'svc/reels', [NL.SMR]: 'svc/reels', [NL.TWI]: 'svc/twilight' };
+NL.thumb = { [NL.PHOTO]: 'ex/essentials/living', [NL.DRONE]: 'ex/premium/aerial-yard', [NL.ZIL]: 'ex/zillow/kitchen-living', [NL.AFR]: 'svc/reels', [NL.SMR]: 'svc/reels', [NL.TWI]: 'svc/twilight', 'ccbb8503-18b6-4f76-8193-5c7c056c97f0': 'addons/3d-floor-plan', 'd7f8797f-5243-4de0-b4d0-28d0ce3c6403': 'addons/community-photos', '9550aba6-e6a5-4072-8633-00b538039a4b': 'addons/virtual-staging' };
 const bxOpen = new Set(); // cards with "+ N more included" tapped open
 kv.bxMore = id => { bxOpen.add(id); render(); };
 function vBundles() {
