@@ -8,6 +8,9 @@ const MEDIA_LOOK = true;
 // Dec 24: compact tap-to-pick rows are the default for Listing Media on the default form. ?look=cards shows the old media-strip cards.
 // To undo: set ROWS to false (or git revert the "Make compact rows the default" commit).
 const ROWS = new URLSearchParams(location.search).get('look') !== 'cards';
+// Dec 25: big media package cards + tap-to-add service tiles ("bundles"). ?look=rows shows the compact rows again.
+// To undo: set BUNDLES to false.
+const BUNDLES = new URLSearchParams(location.search).get('look') === 'bundles';
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -500,7 +503,7 @@ document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 
 const isNL = () => !isCustom() && (S.ptype === 'home' || isLand());
 const NL = {
   order: ['97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc', '94746844-85a6-4d63-afbb-f53f4169a794'], // Essentials, Zillow 3D, Social Media, Premium, Luxury (Dec 16)
-  hide: ['94746844-85a6-4d63-afbb-f53f4169a794', '5d0329ed-0600-4ccf-aed9-8307780de1b4', '5d0329ed-225f-4ccf-aed9-8307780de1b4'], // Dec 24 (night): Social Media hidden as a trial; drop the last id to bring it back. Dec 23: old Social Media (with Premium Reel) row hidden too. Dec 21: Base, Zillow 3D, Social Media, Premium; Luxury hidden. Was ['5d0329ed-225f-4ccf-aed9-8307780de1b4', '94746844-...'] — Dec 18 (later): Base, Pro (was Zillow 3D), Premium; Social Media, Luxury hidden. Earlier Dec 18 Zillow 3D was hidden too. Was [] — Dec 16 (later): Social Media package back (was hidden: '5d0329ed-225f-4ccf-aed9-8307780de1b4'). Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
+  hide: ['94746844-85a6-4d63-afbb-f53f4169a794', '5d0329ed-0600-4ccf-aed9-8307780de1b4'], // Dec 25: Social Media back (was hidden as a trial Dec 24, night). Dec 23: old Social Media (with Premium Reel) row hidden too. Dec 21: Base, Zillow 3D, Social Media, Premium; Luxury hidden. Was ['5d0329ed-225f-4ccf-aed9-8307780de1b4', '94746844-...'] — Dec 18 (later): Base, Pro (was Zillow 3D), Premium; Social Media, Luxury hidden. Earlier Dec 18 Zillow 3D was hidden too. Was [] — Dec 16 (later): Social Media package back (was hidden: '5d0329ed-225f-4ccf-aed9-8307780de1b4'). Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
   img: { '271ce816-6215-4ead-b063-d4ae920276bc': 'premium', '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'zillow', '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'essentials', '94746844-85a6-4d63-afbb-f53f4169a794': 'twilight' },
   PHOTO: 'b3a5ad0b-4116-46e9-88cb-bb3d3edc84d9', DRONE: '4f9fc78e-74dd-45e6-9c6a-78006ecce230', TWI: '23ccadd2-6247-4314-8547-b7259fc395c2',
   ZIL: 'd38d658b-032e-4c65-9d42-1086804b9804', MAT: '49a33ac7-237a-4183-8084-e1fcbac94adc',
@@ -594,7 +597,43 @@ function medStart() { if (medIO && !matchMedia('(prefers-reduced-motion: reduce)
 // Individual Services and Add-Ons are one-line checkboxes in the same scroll. Styles: "Compact rows" block at the end of styles.css.
 NL.ind = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.TWI]; // Individual Services dropdown: same five, same order as knoxview.com (Dec 24)
 const rowSeen = new Set(); // packages opened so far: their photo/video strip stays in place so a reel picks up where it left off
+// ===== Bundles (Dec 25): media card per package, then add-on and individual service tiles. Styles: "Bundles" block at the end of styles.css.
+NL.line = {
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Photos and drone, ready to list.',
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Everything in Base, plus a Zillow 3D Tour.',
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Everything in Base, plus a reel made for social media.',
+  '271ce816-6215-4ead-b063-d4ae920276bc': 'The Premium Reel, the Zillow 3D Tour and an agent intro in one shoot.',
+};
+NL.thumb = { [NL.PHOTO]: 'ex/essentials/living', [NL.DRONE]: 'ex/premium/aerial-yard', [NL.ZIL]: 'ex/zillow/kitchen-living', [NL.AFR]: 'svc/reels', [NL.SMR]: 'svc/reels', [NL.TWI]: 'svc/twilight' };
+const bxOpen = new Set(); // cards with "+ N more included" tapped open
+kv.bxMore = id => { bxOpen.add(id); render(); };
+function vBundles() {
+  const cov = covered(), at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
+  const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => at(a.id) - at(b.id) || a.sort_order - b.sort_order);
+  const tile = (s, plus) => {
+    const inc = cov.has(s.id), on = !inc && S.items.has(s.id), th = NL.thumb[s.id];
+    const d = s.id === NL.PHOTO ? `${alcPhotoCount()} photos, basic floor plan included` : s.description || '';
+    return `<button type="button" class="bx-s${on ? ' on' : ''}${th ? '' : ' nt'}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"${inc ? ' disabled' : ''}>${th ? `<span class="bx-th" style="background-image:url('/img/${th}.jpg')"></span>` : ''}<span class="bx-st"><b>${esc(s.name)}</b>${d ? `<span>${esc(d)}</span>` : ''}<i>${inc ? 'Included in your package' : (plus ? '+' : '') + money(svcPrice(s))}</i></span><span class="bx-pm" aria-hidden="true">${on || inc ? CHECK : '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>'}</span></button>`;
+  };
+  const card = p => {
+    const on = S.pkg === p.id, pr = +p.price + sizeAdj(p), parts = (NL.parts[p.id] || []).map(svc), badge = NL.badge[p.id], inc = p.includes || [];
+    const reg = parts.length && parts.every(Boolean) ? parts.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0;
+    const adds = on ? (NL.adds[p.id] || []).map(svc).filter(s => s && !cov.has(s.id)) : [];
+    const n = on || bxOpen.has(p.id) ? inc.length : badge ? 6 : 4, more = inc.length - n;
+    return `<div class="bx-c${on ? ' on' : ''}${badge ? ' top' : ''}"><div class="bx-m">${nlMed(p.id)}${badge ? `<em class="bx-b">${esc(badge)}</em>` : ''}${reg > pr ? `<span class="bx-sv">Save ${money(reg - pr)}</span>` : ''}${nlChip(p.id)}<span class="bx-p">${money(pr)}</span></div>
+      <div class="bx-t"><h3>${esc(p.name)}</h3>${NL.line[p.id] ? `<p>${esc(NL.line[p.id])}</p>` : ''}
+      <ul>${inc.slice(0, n).map(i => `<li>${CHECK}<span>${esc(incLabel(i))}</span></li>`).join('')}</ul>
+      ${more > 0 ? `<button type="button" class="bx-more" onclick="kv.bxMore('${p.id}')">+ ${more} more included</button>` : ''}
+      ${adds.length ? `<div class="bx-adds">${adds.map(s => tile(s, true)).join('')}</div>` : ''}
+      <button type="button" class="bx-go" onclick="kv.rowPick('${p.id}',this)" aria-pressed="${on}" aria-label="${on ? `${esc(p.name)} selected. Tap to remove` : `Choose ${esc(p.name)}`}">${on ? CHECK + 'Selected' : `Choose ${esc(p.name)}`}</button></div></div>`;
+  };
+  const ind = NL.ind.map(svc).filter(Boolean), xs = S.pkg ? NL.EXTRAS.filter(id => !NL.ind.includes(id)).map(svc).filter(Boolean) : [];
+  return `<section class="sec nlr bx"><div class="bx-g">${pk.map(card).join('')}</div>
+    <div class="bx-xs">${xs.length ? `<h3 class="bx-k">Add-Ons</h3><div class="bx-l">${xs.map(s => tile(s, true)).join('')}</div>` : ''}</div>
+    <h3 class="bx-k">${S.pkg ? 'Individual Services' : 'Or Build Your Own'}</h3><div class="bx-l">${ind.map(s => tile(s, !!S.pkg)).join('')}</div></section>`;
+}
 function vRows() {
+  if (BUNDLES) return vBundles();
   if (S.pkg) rowSeen.add(S.pkg);
   const cov = covered(), at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; };
   const pk = packages().filter(p => !NL.hide.includes(p.id)).sort((a, b) => at(a.id) - at(b.id) || a.sort_order - b.sort_order);
