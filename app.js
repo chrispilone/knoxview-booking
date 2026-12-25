@@ -12,7 +12,8 @@ const ROWS = new URLSearchParams(location.search).get('look') !== 'cards';
 // To undo: set BUNDLES to false.
 const BUNDLES = new URLSearchParams(location.search).get('look') !== 'rows';
 // Dec 25 (later): checkbox cards, a mix of the Dec 11 photo cards and the Dec 18 solid cards.
-const CHECKS = new URLSearchParams(location.search).get('look') === 'checks';
+// Default look. ?look=bundles shows the big Choose-button cards. To undo: set CHECKS to false.
+const CHECKS = !['bundles', 'rows', 'cards'].includes(new URLSearchParams(location.search).get('look'));
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
