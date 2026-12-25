@@ -1520,3 +1520,7 @@ html[data-look~=media] .bx-m .nl-chip{top:auto;right:auto;bottom:16px;left:16px;
 .bx-go:focus-visible,.bx-s:focus-visible,.bx-more:focus-visible{outline:3px solid #9aa5b1;outline-offset:2px}
 @media(hover:hover){.bx-s:not(.on):not(:disabled):hover{border-color:#9aa5b1}}
 @media(prefers-reduced-motion:reduce){.bx-c,.bx-s{transition:none}}
+
+/* Header logo (Dec 25): just the roof from the Knox View logo. The name stays for screen readers. To undo: put the h1 "Knox View" + small "Real Estate Media" back in index.html and delete this block. */
+.brand .logo .roof{display:block;width:118px;height:auto;color:var(--headline)}
+.brand .logo h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
