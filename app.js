@@ -625,7 +625,7 @@ function vBundles() {
       <ul>${inc.slice(0, n).map(i => `<li>${CHECK}<span>${esc(incLabel(i))}</span></li>`).join('')}</ul>
       ${more > 0 ? `<button type="button" class="bx-more" onclick="kv.bxMore('${p.id}')">+ ${more} more included</button>` : ''}
       ${adds.length ? `<div class="bx-adds">${adds.map(s => tile(s, true)).join('')}</div>` : ''}
-      <button type="button" class="bx-go" onclick="kv.rowPick('${p.id}',this)" aria-pressed="${on}" aria-label="${on ? `${esc(p.name)} selected. Tap to remove` : `Choose ${esc(p.name)}`}">${on ? CHECK + 'Selected' : `Choose ${esc(p.name)}`}</button></div></div>`;
+      <button type="button" class="bx-go" onclick="kv.rowPick('${p.id}',this.closest('.bx-c'))" aria-pressed="${on}" aria-label="${on ? `${esc(p.name)} selected. Tap to remove` : `Choose ${esc(p.name)}`}">${on ? CHECK + 'Selected' : `Choose ${esc(p.name)}`}</button></div></div>`;
   };
   const ind = NL.ind.map(svc).filter(Boolean), xs = S.pkg ? NL.EXTRAS.filter(id => !NL.ind.includes(id)).map(svc).filter(Boolean) : [];
   return `<section class="sec nlr bx"><div class="bx-g">${pk.map(card).join('')}</div>
