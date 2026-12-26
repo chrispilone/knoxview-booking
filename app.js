@@ -39,7 +39,7 @@ const STEPS = [
   { label: 'Property', at: 'o-type', needs: ['o-type', 'o-size'] },
   { label: 'Services', at: 'o-svc', needs: ['o-svc'] },
   { label: 'Shoot', at: 'o-addr', needs: ['o-addr', 'o-time'] },
-  { label: 'Confirm', at: 'o-you', needs: ['o-you'] },
+  { label: 'Review', at: 'o-you', needs: ['o-you'] },
 ];
 
 async function api(action, body = {}, fn = 'booking') {
