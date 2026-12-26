@@ -1553,3 +1553,49 @@ html[data-look~=media] .bx-m .nl-chip{top:auto;right:auto;bottom:16px;left:16px;
 .ck .nr-add{padding:0 18px 18px}
 @media(prefers-reduced-motion:reduce){.ck-c{transition:none}}
 @media(max-width:374px){.ck-p{text-align:right}.ck-p small{display:block;margin:0}}
+
+/* Simple look (Dec 25, night, default): light grey page, white numbered cards. To undo: set SIMPLE to false in app.js. */
+body.sx .o-sec{margin:0 0 14px}
+body.sx .o-sec:not(:has(.tcards)):not(.sx-two):not(#o-you),.sx-c,body.sx #o-you>.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.sx-c+.sx-c,body.sx #o-you>.sec+.sec{margin-top:14px}
+body.sx .o-h{margin:0 0 14px}
+body.sx .o-h h2,body.sx .sec-h h2{font:700 18px/1.25 var(--bf);letter-spacing:0;text-transform:none;color:#2f3e50}
+body.sx .sec-h{margin-bottom:10px}
+body.sx .sec-h i{display:none}
+body.sx .o-h h2 small{font-weight:500;font-size:14px;color:var(--slate)}
+body.sx .o-sec .panel{border:0;padding:0;border-radius:0;background:none}
+body.sx .fg select,body.sx .fg input,body.sx .fg textarea{font-size:16px}
+body.sx .tcards{max-width:none;gap:12px}
+body.sx .tcard{position:relative;border:0;border-radius:16px;background:#3e5064}
+body.sx .tcard .tc-img{height:clamp(150px,42vw,210px)}
+body.sx .tcard .tc-img::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(24,33,44,.78),rgba(24,33,44,.05) 62%)}
+body.sx .tcard .tc-n,body.sx .tcard.sel .tc-n{position:absolute;left:0;right:0;bottom:0;padding:14px;background:none;color:#fff;text-align:left;font:700 18px/1.2 var(--bf)}
+body.sx .tcard.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #3e5064}
+body.sx .tcard.sel .tc-img .tick{display:grid;z-index:1;top:12px;right:12px;width:28px;height:28px}
+body.sx .tcard.sel .tc-img .tick svg{width:15px;height:15px}
+.sx-g{display:grid;gap:12px}
+.sx-p{position:relative;display:block;width:100%;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#2f3e50;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sx-p.on{border-color:#3e5064;box-shadow:0 0 0 1px #3e5064,0 4px 14px rgba(62,80,100,.1)}
+.sx-t{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sx-n,.sx-m{font-weight:700;font-size:17px;line-height:1.3}
+.sx-m{white-space:nowrap}
+.sx-n em{display:inline-block;margin-left:8px;padding:4px 8px;border-radius:20px;background:var(--pale);color:#3e5064;font:600 11px/1 var(--bf);vertical-align:2px}
+.sx-l{display:block;margin-top:5px;font-size:13.5px;line-height:1.45;color:var(--slate)}
+.sx-on{position:absolute;top:-10px;left:14px;padding:4px 10px;border-radius:20px;background:#3e5064;color:#fff;font:600 11px/1.1 var(--bf)}
+.sx-as{margin:-6px 0 -10px}
+.sx-a{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:50px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--body);font:500 15px/1.35 var(--bf);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sx-a:first-child{border-top:0}
+.sx-a b{font-weight:700;color:#2f3e50}
+.sx-a.sub{padding-left:34px;border-top:0}
+.sx-b{width:22px;height:22px;border:1.5px solid #8793a5;border-radius:6px;display:grid;place-items:center;background:#fff}
+.sx-b svg{width:14px;height:14px;stroke:#fff;opacity:0}
+.sx-a.on .sx-b{background:#3e5064;border-color:#3e5064}
+.sx-a.on .sx-b svg{opacity:1}
+.sx-p:focus-visible,.sx-a:focus-visible{outline:3px solid #9aa5b1;outline-offset:2px}
+body.sx .o-sec:has(.tcards){margin-bottom:20px}
+.sx-c:has(.sx-p) .o-h{margin-bottom:18px}
+@media(max-width:480px){body.sx .o-sec:not(:has(.tcards)):not(.sx-two):not(#o-you),.sx-c,body.sx #o-you>.sec{padding:18px 15px}.sx-p{padding:14px 13px}.sx-l{font-size:13px}}
+body.sx .bar{background:#3e5064;border-top:0}
+body.sx .bar .t b,body.sx .bar button.link{color:#fff}
+body.sx .bar .t small{color:#e8ebef}
+body.sx .bar .btn{background:#fff;color:#3e5064}

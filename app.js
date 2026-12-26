@@ -14,6 +14,9 @@ const BUNDLES = new URLSearchParams(location.search).get('look') !== 'rows';
 // Dec 25 (later): checkbox cards, a mix of the Dec 11 photo cards and the Dec 18 solid cards.
 // Default look. ?look=bundles shows the big Choose-button cards. To undo: set CHECKS to false.
 const CHECKS = !['bundles', 'rows', 'cards'].includes(new URLSearchParams(location.search).get('look'));
+// Dec 25 (night): simple look, now the default for Listing and Land: white numbered cards, plain package cards, checkbox add-ons.
+// ?look=checks shows the checkbox photo cards again. To undo: set SIMPLE to false.
+const SIMPLE = !['checks', 'bundles', 'rows', 'cards'].includes(new URLSearchParams(location.search).get('look'));
 const sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
 const $ = id => document.getElementById(id);
 /* ----- Activity history (shown on the agent's profile in HQ): sign-ins with device, visits, downloads ----- */
@@ -123,6 +126,7 @@ const alcPhotoCount = () => { const z = tierNow(); return z?.kind === 'home' && 
 // (charged in full; the server gets extras:true). pkgCovers() is still the package's own list, for the "Also in your package" note.
 const pkgCovers = () => new Set(S.pkg ? svc(S.pkg)?.covers ?? [] : []);
 const rowsOn = () => ROWS && isNL() && !isLand(); // compact rows: services the package covers are "Included" and can't be added again
+const simpleOn = () => SIMPLE && !isCustom(); // custom client pages keep their own look
 const covered = () => isNL() && !rowsOn() ? new Set() : pkgCovers();
 const inCart = () => { const c = new Set(S.items); if (S.pkg) c.add(S.pkg); return c; };
 const anyOf = (list, set) => (list || []).some(x => set.has(x));
@@ -559,6 +563,11 @@ NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
 function nlTidy(last) {
   if (!isNL()) return;
+  if (simpleOn()) { // keep only what the Add-ons list offers for this choice, and one reel
+    if (NL.oneOf.includes(last) && S.items.has(last)) NL.oneOf.forEach(x => { if (x !== last) S.items.delete(x); });
+    const ok = sxOffer(); for (const id of [...S.items]) if (!ok.includes(id)) S.items.delete(id);
+    return;
+  }
   const cov = covered(), ok = id => isLand() ? !!S.pkg && NL.landAdds.includes(id) : id === NL.UP ? NL.upFor.includes(S.pkg) : NL.EXTRAS.includes(id) ? (!!S.pkg || (rowsOn() && id === NL.TWI)) && !isLand() /* Dec 18: package only (was also with Photography) */ : (NL.adds[S.pkg] || []).includes(id);
   for (const id of [...S.items]) if (cov.has(id) || (NL.pkgOnly.includes(id) && !ok(id))) S.items.delete(id);
   const keep = NL.oneOf.includes(last) && S.items.has(last) ? last : NL.oneOf.find(x => S.items.has(x));
@@ -660,6 +669,38 @@ function vChecks() {
     <div class="nr-xs">${xs.length ? `<h3 class="nr-k">Add-Ons</h3><div class="nr-g">${xs.map(s => row(s, true)).join('')}</div>` : ''}</div>
     <h3 class="nr-k">Individual Services</h3><div class="nr-g">${ind.map(s => row(s, !!S.pkg)).join('')}</div></section>`;
 }
+// ===== Simple look (Dec 25, night, default). Styles: "Simple look" block at the end of styles.css.
+NL.sxHide = [...NL.hide, '5d0329ed-225f-4ccf-aed9-8307780de1b4']; // Social Media package hidden: its reel is an add-on now. To bring it back: remove its id here.
+const sxAlc = () => !isLand() && !S.pkg && (S.nlTab === 'alc' || S.items.size > 0); // "À La Carte" is the picked card
+const sxPkgs = () => { const at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; }; return packages().filter(p => !NL.sxHide.includes(p.id)).sort((a, b) => at(a.id) - at(b.id) || a.sort_order - b.sort_order); };
+function sxOffer() { // services listed in step 4 for the current choice, in order
+  if (isLand()) return S.pkg ? NL.landAdds : [];
+  const cam = S.items.has(NL.SMR) ? [NL.CAM] : []; // Agent Intro/Outro shows under the Social Media Reel once that's picked
+  if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, ...cam, NL.AFR, NL.TWI] : [];
+  const reels = pkgCovers().has(NL.AFR) ? [] : [NL.SMR, ...cam, NL.AFR]; // Premium already has the Premium Reel
+  return [...reels, NL.TWI, ...NL.EXTRAS.filter(id => id !== NL.TWI)];
+}
+// "Everything in Base, plus a Zillow 3D Tour": built from the packages' own inclusions, so edits in HQ carry over
+function sxLine(p, list) {
+  const short = i => incLabel(i).replace(/ Listing Photos$/, ' Photos').replace(/^Drone Photos$/, 'Drone'), inc = p.includes || [], prev = list.slice(0, list.indexOf(p)).reverse().find(q => q.includes?.length && q.includes.every(i => inc.includes(i)));
+  if (!prev) return inc.map(short).join(', ');
+  const more = inc.filter(i => !prev.includes.includes(i)).map(short);
+  return `Everything in ${prev.name}${more.length ? `, plus ${more.length > 1 ? more.slice(0, -1).join(', ') + ' and ' : ''}${more[more.length - 1]}` : ''}`;
+}
+function vSimple() {
+  const list = sxPkgs(), alc = sxAlc(), offer = sxOffer().map(svc).filter(Boolean);
+  const card = (id, name, price, line, on, tag) => `<button type="button" class="sx-p${on ? ' on' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
+      <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em>${esc(tag)}</em>` : ''}</span><span class="sx-m">${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
+  const row = s => { const on = S.items.has(s.id); return `<button type="button" class="sx-a${on ? ' on' : ''}${s.id === NL.CAM ? ' sub' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"><span class="sx-b">${CHECK}</span><span>${esc(s.name)}</span><b>${s.id === NL.CAM ? '+' : ''}${money(svcPrice(s))}</b></button>`; };
+  return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
+      <div class="sx-g">${list.map(p => card(p.id, p.name, money(+p.price + sizeAdj(p)), sxLine(p, list), S.pkg === p.id, NL.badge[p.id])).join('')}${isLand() ? '' : card('alc', 'À La Carte', 'Pick items below', 'Just need one or two services? Choose them individually.', alc, '')}</div></section>
+    ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;
+}
+kv.sxPick = (id, el) => { // one choice at a time; tapping the picked card again changes nothing
+  if (id === 'alc' ? sxAlc() : S.pkg === id) return;
+  rowHold(el); S.pkg = id === 'alc' ? null : id; S.nlTab = id === 'alc' ? 'alc' : 'pkg'; S.pastExtras = false;
+  nlTidy(); cleanup(); render();
+};
 function vRows() {
   if (CHECKS) return vChecks();
   if (BUNDLES) return vBundles();
@@ -694,7 +735,7 @@ function rowSync(a, b) {
 }
 function rowsPatch() { // true when the form was updated in place
   const view = $('view'), here = view.querySelector(':scope > .o-sec > .nlr')?.parentElement;
-  if (!here || !rowsOn()) return false;
+  if (!here || !(rowsOn() || simpleOn())) return false;
   const t = document.createElement('template'); t.innerHTML = vOne();
   const next = t.content.querySelector('.nlr')?.parentElement; if (!next) return false;
   const split = (list, el) => { const i = list.indexOf(el); return [list.slice(0, i), list.slice(i + 1)]; };
@@ -970,7 +1011,7 @@ function vReview(inline) {
   const a = S.addr, when = S.start ? new Date(S.start).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + S.startLabel : '';
   const locked = !!S.checkout;
   const payLabels = { save_card: ['Save card now, charge on delivery', 'Your card is charged when your media is delivered.'], pay_now: ['Pay in full now', ''] };
-  return `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>Your details</h2></div>
+  return `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>${simpleOn() && inline ? '7. ' : ''}Your details</h2></div>
     ${S.session ? `<p class="d">Signed in as ${esc(S.session.user.email)}.</p>` : `<p class="d">Booked with us before? <a href="#account">Sign in</a> to see all your orders in one place.</p>`}
     <div class="panel"><fieldset ${locked ? 'disabled' : ''} style="border:0;padding:0;margin:0"><div class="fg">
       ${field('first', 'First name', 'contact', { ac: 'given-name' })}
@@ -2228,14 +2269,14 @@ function checkAll() { // before submitting: flag what's missing and jump to it
   if (miss) { S.error = ''; render(); document.getElementById(miss)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return false; }
   return true;
 }
-const oh = (id, n, title, sub = '') => `<div class="o-h" id="${id}"><span class="o-n">${n}</span><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
+const oh = (id, n, title, sub = '') => simpleOn() ? `<div class="o-h" id="${id}"><h2>${n}. ${title}</h2></div>` : `<div class="o-h" id="${id}"><span class="o-n">${n}</span><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
 function vOne() {
   const a = S.addr, st = S.config.settings, land = isLand(), opts = land ? landTiers() : homeTiers();
   const pg = PAGE();
   const tRow = (t, name, sub) => `<button class="tcard ${S.ptype === t ? 'sel' : ''}" onclick="kv.ptype('${t}')" aria-pressed="${S.ptype === t}">
       <span class="tc-img">${t === 'custom' ? (pg.cover_url ? `<img src="${esc(pg.cover_url)}" alt="" decoding="async">` : `<span class="tc-ph">${esc(pg.title)}</span>`) : `<img src="/img/type-${t === 'home' ? 'listing' : t}.jpg?v=3" alt="" decoding="async">`}<span class="tick">${CHECK}</span></span>
       <span class="tc-n">${name}</span></button>`;
-  const type = `<section class="o-sec">${oh('o-type', 1, 'Choose your media')}
+  const type = `<section class="o-sec">${oh('o-type', 1, simpleOn() ? 'What are you listing?' : 'Choose your media')}
     ${!pg || (pg.show_default && !multiForm()) ? `<div class="tcards">${tRow('home', 'Listing Media', '') + tRow('land', 'Land Media', '')}</div>` : ''}
     ${pg ? `<div class="mine${pg.show_default && !multiForm() ? '' : ' only'}">${pg.show_default && !multiForm() ? '<p class="mine-k"><span>Made for you</span></p>' : ''}
       <button class="mcard ${S.ptype === 'custom' ? 'sel' : ''}" onclick="kv.ptype('custom')" aria-pressed="${S.ptype === 'custom'}">
@@ -2245,10 +2286,12 @@ function vOne() {
     ${S.ptype === 'str' ? `<div class="soon"><b>Short-term rental media is coming soon.</b> Text us at <a href="${SMS_LINK}">865-855-5669</a> and we'll set up your shoot.</div>` : ''}</section>`;
   if (S.ptype === 'str') return vFormPick() + type;
   const haveSvc = inCart().size > 0, aOk = addrOk();
-  const size = !S.ptype ? '' : `<section class="o-sec">${oh('o-size', 2, land ? 'Land size' : 'Home size', land ? 'Total acreage' : 'Select a square footage range.')}
+  const sx = simpleOn();
+  const size = !S.ptype ? '' : sx ? `<section class="o-sec">${oh('o-size', 2, 'About the property')}
+    <div class="fg"><div class="full"><label for="sxSize">${land ? 'Acreage' : 'Square footage'}</label><select id="sxSize" onchange="kv.size(this.value)"><option value="" disabled${a.sqftLabel ? '' : ' selected'}>Select…</option>${opts.map(o => `<option value="${esc(o.label)}"${a.sqftLabel === o.label ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></div></div></section>` : `<section class="o-sec">${oh('o-size', 2, land ? 'Land size' : 'Home size', land ? 'Total acreage' : 'Select a square footage range.')}
     <div class="list">${opts.map(o => `<button class="row ${a.sqftLabel === o.label ? 'sel' : ''}" onclick="kv.size(${esc(JSON.stringify(o.label))})" aria-pressed="${a.sqftLabel === o.label}">
       <span class="box rad">${CHECK}</span><span class="row-t"><span class="row-n">${esc(o.label)}</span></span></button>`).join('')}</div></section>`;
-  const svcs = a.sqftLabel ? `<section class="o-sec">${oh('o-svc', 3, 'Services', land ? 'Choose a land package' : '')  /* Dec 18: listing subtitle removed (was 'Check a package, or pick individual services') */}${vServices(true)}</section>` : '';
+  const svcs = a.sqftLabel && sx ? `<div class="o-sec sx-two">${vSimple()}</div>` : a.sqftLabel ? `<section class="o-sec">${oh('o-svc', 3, 'Services', land ? 'Choose a land package' : '')  /* Dec 18: listing subtitle removed (was 'Check a package, or pick individual services') */}${vServices(true)}</section>` : '';
   // Add-ons: listing media only, once a package is picked (services not already in the package)
   const cov = covered(), inDrop = pkgAddonIds(), adds = !land && S.pkg && !isNL() ? addonList().filter(x => !cov.has(x.id) && !inDrop.has(x.id)) : [];
   const addons = adds.length ? `<section class="o-sec">${oh('o-add', 4, 'Add-ons', `Optional extras for your ${esc(svc(S.pkg).name)} package`)}
@@ -2256,7 +2299,7 @@ function vOne() {
       <span class="box">${CHECK}</span><span class="row-t"><span class="row-n">${esc(x.name)}</span></span>
       <span class="row-p">+${money(x.price)}</span></button>
       ${on && x.description ? `<div class="ad-x"><p>${esc(x.description)}</p></div>` : ''}</div>`; }).join('')}</div></section>` : '';
-  const nA = addons ? 5 : 4;
+  const nA = addons || sx ? 5 : 4;
   const addr = a.sqftLabel && haveSvc ? `<section class="o-sec">${oh('o-addr', nA, 'Property address')}
     <div class="panel"><div class="fg pairs">
       ${field('street', 'Street address', 'addr', { full: true, ph: 'Start typing the address', ac: 'off' })}
@@ -2300,7 +2343,7 @@ function updBar() { // bottom button: names the next thing to do, then "Submit O
   drawSteps();
   const nb = $('barNext'); if (!nb) return;
   nb.textContent = S.checkout ? 'Pay & Submit' : { 'o-type': 'Choose your media', 'o-size': isLand() ? 'Choose land size' : 'Choose home size', 'o-svc': 'Choose services', 'o-addr': 'Enter address', 'o-time': 'Pick a time', 'o-you': 'Your details' }[nextMissing()] || 'Submit Order';
-  if (rowsOn() && !S.checkout && nextMissing()) nb.textContent = 'Continue';
+  if ((rowsOn() || simpleOn()) && !S.checkout && nextMissing()) nb.textContent = 'Continue';
   nb.disabled = !!S.busy;
 }
 function oneAfterRender() { // load open times once services + address are in; keep the order form and bar in sync
@@ -2437,7 +2480,8 @@ Object.assign(window.kv, { siteEdit, siteMove, siteAddFact, siteSave });
 
 function render() {
   document.body.classList.toggle('dlx', S.view === 'delivery');
-  document.body.classList.toggle('rows', ROWS && S.view === 'book' && !isLand() && !isCustom()); // white page for the compact rows
+  document.body.classList.toggle('rows', ROWS && S.view === 'book' && !isLand() && !isCustom() && !SIMPLE); // white page for the compact rows
+  document.body.classList.toggle('sx', S.view === 'book' && !S.loading && simpleOn());
   if (S.view === 'paylink') { // payment link page: its own simple page
     document.body.classList.remove('landing'); $('landing').innerHTML = ''; vHeader();
     document.body.classList.add('in-portal'); $('main').classList.add('one'); $('main').classList.remove('wide');
@@ -2476,7 +2520,12 @@ function render() {
   $('barSub').textContent = barSummary(); // Dec 8: short summary ("Premium + 2 add-ons"); was every line joined with " · "
   const nb = $('barNext');
   updBar();
-  nb.onclick = () => { const m = nextMissing(); if (m === 'o-addr') moveOn(); S.checkout ? confirmPay() : m ? document.getElementById(m)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : submitOrder(); };
+  nb.onclick = () => { let m = nextMissing();
+    if (simpleOn() && $('o-add')) { // À La Carte with nothing picked yet, or add-ons still below the fold: go there first
+      if (m === 'o-svc' && sxAlc()) m = 'o-add';
+      else if (m === 'o-addr' && !S.pastExtras && $('o-add').getBoundingClientRect().top > innerHeight * .45) m = 'o-add';
+    }
+    if (m === 'o-addr') moveOn(); S.checkout ? confirmPay() : m ? document.getElementById(m)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : submitOrder(); };
   oneAfterRender();
 }
 document.addEventListener('input', e => {
