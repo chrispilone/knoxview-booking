@@ -34,13 +34,8 @@ const ono = x => x?.order_no || (x?.number ? '#' + x.number : '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-// Progress bar in the header (order page only). at = the part of the form a tap scrolls to; needs = nextMissing() answers that keep the step current.
-const STEPS = [
-  { label: 'Property', at: 'o-type', needs: ['o-type', 'o-size'] },
-  { label: 'Services', at: 'o-svc', needs: ['o-svc'] },
-  { label: 'Shoot', at: 'o-addr', needs: ['o-addr', 'o-time'] },
-  { label: 'Review', at: 'o-you', needs: ['o-you'] },
-];
+// Progress bar in the header (order page only). Media = type + size; Extras = optional add-ons; Details = address, time, contact, review.
+const STEPS = ['Media', 'Package', 'Extras', 'Details'];
 
 async function api(action, body = {}, fn = 'booking') {
   const { data, error } = await sb.functions.invoke(fn, { body: { action, ...body } });
@@ -2277,16 +2272,30 @@ function vOne() {
   const you = a.sqftLabel && haveSvc && aOk && S.start ? `<section class="o-sec" id="o-you">${vReview(true)}</section>` : '';
   return vFormPick() + type + size + svcs + addons + addr + time + you + (S.error && !S.start ? `<div class="msg err">${esc(S.error)}</div>` : '');
 }
-function drawSteps() { // fills through the first section still needing an answer; all filled = ready to submit
-  const el = $('steps'), miss = nextMissing(), cur = miss ? STEPS.findIndex(s => s.needs.includes(miss)) : STEPS.length - 1;
-  if (!el.childElementCount) el.innerHTML = STEPS.map((s, i) => `<button type="button" class="step" onclick="kv.toStep(${i})"><i aria-hidden="true"></i><span>${s.label}</span></button>`).join('');
+// Where the Extras step scrolls to: the Add-Ons list, or Individual Services when no package is picked. None on land forms.
+const extrasEl = () => { const v = $('view'); return v.querySelector('.nr-xs .nr-k, .bx-xs .bx-k, #o-add') || v.querySelector('.nr-add') || v.querySelector('.nr-k, .nr-dd'); };
+function stepNow() { // Extras is optional, so it stays current until the client moves on to the address (S.pastExtras)
+  const miss = nextMissing();
+  if (miss === 'o-type' || miss === 'o-size') { S.pastExtras = false; return 0; }
+  if (miss === 'o-svc') { S.pastExtras = false; return 1; }
+  return miss === 'o-addr' && !S.pastExtras && extrasEl() ? 2 : 3;
+}
+function drawSteps() { // fills through the current step
+  const el = $('steps'), cur = stepNow(), last = inCart().size ? 3 : cur; // Details opens as soon as something is picked
+  if (!el.childElementCount) el.innerHTML = STEPS.map((s, i) => `<button type="button" class="step" onclick="kv.toStep(${i})"><i aria-hidden="true"></i><span>${s}</span></button>`).join('');
   [...el.children].forEach((b, i) => {
-    b.classList.toggle('done', i < cur); b.classList.toggle('on', i === cur); b.disabled = i > cur || !!S.busy;
+    b.classList.toggle('done', i < cur); b.classList.toggle('on', i === cur); b.disabled = i > last || !!S.busy;
     i === cur ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current');
   });
   document.body.style.setProperty('--toph', document.querySelector('header.top').offsetHeight + 'px'); // sections stop below the pinned header
 }
-Object.assign(window.kv, { toStep(i) { document.getElementById(STEPS[i].at)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+function moveOn() { if (!S.pastExtras) { S.pastExtras = true; drawSteps(); } }
+Object.assign(window.kv, { toStep(i) {
+  if (i === 3) moveOn();
+  const el = i === 2 ? extrasEl() || $('o-svc') : $(['o-type', 'o-svc', '', 'o-addr'][i]);
+  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+} });
+document.addEventListener('focusin', e => { if (S.view === 'book' && !S.loading && e.target.dataset?.o === 'addr' && inCart().size) moveOn(); });
 function updBar() { // bottom button: names the next thing to do, then "Submit Order"
   drawSteps();
   const nb = $('barNext'); if (!nb) return;
@@ -2467,7 +2476,7 @@ function render() {
   $('barSub').textContent = barSummary(); // Dec 8: short summary ("Premium + 2 add-ons"); was every line joined with " · "
   const nb = $('barNext');
   updBar();
-  nb.onclick = () => { const m = nextMissing(); S.checkout ? confirmPay() : m ? document.getElementById(m)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : submitOrder(); };
+  nb.onclick = () => { const m = nextMissing(); if (m === 'o-addr') moveOn(); S.checkout ? confirmPay() : m ? document.getElementById(m)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : submitOrder(); };
   oneAfterRender();
 }
 document.addEventListener('input', e => {
