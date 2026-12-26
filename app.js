@@ -559,7 +559,8 @@ NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
 NL.EXTRAS.push(NL.TWI); // Dec 16: Twilight Photos is an add-on (with a package or Photography), no longer in À La Carte
 NL.pkgOnly = [NL.UP, ...NL.EXTRAS, NL.LREEL, NL.CAM]; // Dec 16: Social Media Reel bookable on its own again (was in this list)
 // One reel per order: the two reels and the upgrade exclude each other
-NL.oneOf = [NL.SMR, NL.AFR, NL.UP];
+NL.LV = '4d0a407c-cb2c-4940-af07-782e8e8c0c23'; // Dec 26: Listing Video $295, À La Carte only (the $195 Social Media Reel is a package add-on only)
+NL.oneOf = [NL.SMR, NL.AFR, NL.UP, NL.LV];
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
 function nlTidy(last) {
   if (!isNL()) return;
@@ -675,7 +676,7 @@ const sxAlc = () => !isLand() && !S.pkg && (S.nlTab === 'alc' || S.items.size > 
 const sxPkgs = () => { const at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; }; return packages().filter(p => !NL.sxHide.includes(p.id)).sort((a, b) => at(a.id) - at(b.id) || a.sort_order - b.sort_order); };
 function sxOffer() { // services listed in step 4 for the current choice, in order
   if (isLand()) return S.pkg ? NL.landAdds : [];
-  if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, NL.AFR, NL.TWI] : [];
+  if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.LV, NL.AFR, NL.TWI] : [];
   const reels = pkgCovers().has(NL.AFR) ? [] : [NL.SMR, NL.AFR]; // Premium already has the Premium Reel
   return [...reels, ...NL.EXTRAS.filter(id => id !== NL.TWI), NL.TWI]; // Twilight Photos last
 }
