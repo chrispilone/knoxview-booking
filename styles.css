@@ -1556,7 +1556,7 @@ html[data-look~=media] .bx-m .nl-chip{top:auto;right:auto;bottom:16px;left:16px;
 
 /* Simple look (Dec 25, night, default): light grey page, white numbered cards. To undo: set SIMPLE to false in app.js. */
 body.sx .o-sec{margin:0 0 14px}
-body.sx .o-sec:not(:has(.tcards)):not(.sx-two):not(#o-you),.sx-c,body.sx #o-you>.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+body.sx .o-sec:not(:has(.tcards)):not(:has(#o-size)):not(.sx-two):not(#o-you),.sx-c,body.sx #o-you>.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
 .sx-c+.sx-c,body.sx #o-you>.sec+.sec{margin-top:14px}
 body.sx .o-h{margin:0 0 14px}
 body.sx .o-h h2,body.sx .sec-h h2{font:700 18px/1.25 var(--bf);letter-spacing:0;text-transform:none;color:#2f3e50}
@@ -1565,14 +1565,6 @@ body.sx .sec-h i{display:none}
 body.sx .o-h h2 small{font-weight:500;font-size:14px;color:var(--slate)}
 body.sx .o-sec .panel{border:0;padding:0;border-radius:0;background:none}
 body.sx .fg select,body.sx .fg input,body.sx .fg textarea{font-size:16px}
-body.sx .tcards{max-width:none;gap:12px}
-body.sx .tcard{position:relative;border:0;border-radius:16px;background:#3e5064}
-body.sx .tcard .tc-img{height:clamp(150px,42vw,210px)}
-body.sx .tcard .tc-img::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(24,33,44,.78),rgba(24,33,44,.05) 62%)}
-body.sx .tcard .tc-n,body.sx .tcard.sel .tc-n{position:absolute;left:0;right:0;bottom:0;padding:14px;background:none;color:#fff;text-align:left;font:700 18px/1.2 var(--bf)}
-body.sx .tcard.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #3e5064}
-body.sx .tcard.sel .tc-img .tick{display:grid;z-index:1;top:12px;right:12px;width:28px;height:28px}
-body.sx .tcard.sel .tc-img .tick svg{width:15px;height:15px}
 .sx-g{display:grid;gap:12px}
 .sx-p{position:relative;display:block;width:100%;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#2f3e50;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sx-p.on{border-color:#3e5064;box-shadow:0 0 0 1px #3e5064,0 4px 14px rgba(62,80,100,.1)}
@@ -1592,9 +1584,9 @@ body.sx .tcard.sel .tc-img .tick svg{width:15px;height:15px}
 .sx-a.on .sx-b{background:#3e5064;border-color:#3e5064}
 .sx-a.on .sx-b svg{opacity:1}
 .sx-p:focus-visible,.sx-a:focus-visible{outline:3px solid #9aa5b1;outline-offset:2px}
-body.sx .o-sec:has(.tcards){margin-bottom:20px}
+body.sx .o-sec:has(.tcards),body.sx .o-sec:has(#o-size){margin-bottom:24px}
 .sx-c:has(.sx-p) .o-h{margin-bottom:18px}
-@media(max-width:480px){body.sx .o-sec:not(:has(.tcards)):not(.sx-two):not(#o-you),.sx-c,body.sx #o-you>.sec{padding:18px 15px}.sx-p{padding:14px 13px}.sx-l{font-size:13px}}
+@media(max-width:480px){body.sx .o-sec:not(:has(.tcards)):not(:has(#o-size)):not(.sx-two):not(#o-you),.sx-c,body.sx #o-you>.sec{padding:18px 15px}.sx-p{padding:14px 13px}.sx-l{font-size:13px}}
 body.sx .bar{background:#3e5064;border-top:0}
 body.sx .bar .t b,body.sx .bar button.link{color:#fff}
 body.sx .bar .t small{color:#e8ebef}

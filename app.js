@@ -2287,8 +2287,7 @@ function vOne() {
   if (S.ptype === 'str') return vFormPick() + type;
   const haveSvc = inCart().size > 0, aOk = addrOk();
   const sx = simpleOn();
-  const size = !S.ptype ? '' : sx ? `<section class="o-sec">${oh('o-size', 2, 'About the property')}
-    <div class="fg"><div class="full"><label for="sxSize">${land ? 'Acreage' : 'Square footage'}</label><select id="sxSize" onchange="kv.size(this.value)"><option value="" disabled${a.sqftLabel ? '' : ' selected'}>Select…</option>${opts.map(o => `<option value="${esc(o.label)}"${a.sqftLabel === o.label ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></div></div></section>` : `<section class="o-sec">${oh('o-size', 2, land ? 'Land size' : 'Home size', land ? 'Total acreage' : 'Select a square footage range.')}
+  const size = !S.ptype ? '' : `<section class="o-sec">${oh('o-size', 2, sx ? 'About the property' : land ? 'Land size' : 'Home size', land ? 'Total acreage' : 'Select a square footage range.')}
     <div class="list">${opts.map(o => `<button class="row ${a.sqftLabel === o.label ? 'sel' : ''}" onclick="kv.size(${esc(JSON.stringify(o.label))})" aria-pressed="${a.sqftLabel === o.label}">
       <span class="box rad">${CHECK}</span><span class="row-t"><span class="row-n">${esc(o.label)}</span></span></button>`).join('')}</div></section>`;
   const svcs = a.sqftLabel && sx ? `<div class="o-sec sx-two">${vSimple()}</div>` : a.sqftLabel ? `<section class="o-sec">${oh('o-svc', 3, 'Services', land ? 'Choose a land package' : '')  /* Dec 18: listing subtitle removed (was 'Check a package, or pick individual services') */}${vServices(true)}</section>` : '';
