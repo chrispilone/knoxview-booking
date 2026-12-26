@@ -677,7 +677,7 @@ function sxOffer() { // services listed in step 4 for the current choice, in ord
   if (isLand()) return S.pkg ? NL.landAdds : [];
   if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, NL.AFR, NL.TWI] : [];
   const reels = pkgCovers().has(NL.AFR) ? [] : [NL.SMR, NL.AFR]; // Premium already has the Premium Reel
-  return [...reels, NL.TWI, ...NL.EXTRAS.filter(id => id !== NL.TWI)];
+  return [...reels, ...NL.EXTRAS.filter(id => id !== NL.TWI), NL.TWI]; // Twilight Photos last
 }
 // "Everything in Base, plus a Zillow 3D Tour": built from the packages' own inclusions, so edits in HQ carry over
 // Dec 25 (late): short written descriptions, about the same length for every package. A package without one falls back to the built line.
