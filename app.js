@@ -685,7 +685,7 @@ const SX_TEXT = {
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': () => `${photoCount()} listing photos, drone photos and a 2D floor plan.`,
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': () => `${photoCount()} listing photos, drone photos, 2D floor plan and a Zillow 3D Tour.`,
   '271ce816-6215-4ead-b063-d4ae920276bc': () => `${photoCount()} listing photos, drone photos, 2D floor plan, Zillow 3D Tour and an Agent Reel.`,
-  '94746844-85a6-4d63-afbb-f53f4169a794': () => `${photoCount()} photos, drone, floor plan, Zillow 3D Tour, Agent Reel and horizontal Cinematic Video.`,
+  '94746844-85a6-4d63-afbb-f53f4169a794': () => `${photoCount()} photos, drone, floor plan, Zillow 3D Tour, Agent Reel and Cinematic Video.`,
   '3653dd3a-6659-4296-be2a-67e532dbf2a7': () => '10–15 ground and drone photos, 3 with property lines.',
   'a396a93f-1c81-47ff-9191-6516de25612d': () => '10–15 ground and drone photos, 3 with property lines, and an aerial video.',
 };
