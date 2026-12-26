@@ -675,9 +675,8 @@ const sxAlc = () => !isLand() && !S.pkg && (S.nlTab === 'alc' || S.items.size > 
 const sxPkgs = () => { const at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; }; return packages().filter(p => !NL.sxHide.includes(p.id)).sort((a, b) => at(a.id) - at(b.id) || a.sort_order - b.sort_order); };
 function sxOffer() { // services listed in step 4 for the current choice, in order
   if (isLand()) return S.pkg ? NL.landAdds : [];
-  const cam = S.items.has(NL.SMR) ? [NL.CAM] : []; // Agent Intro/Outro shows under the Social Media Reel once that's picked
-  if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, ...cam, NL.AFR, NL.TWI] : [];
-  const reels = pkgCovers().has(NL.AFR) ? [] : [NL.SMR, ...cam, NL.AFR]; // Premium already has the Premium Reel
+  if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.SMR, NL.AFR, NL.TWI] : [];
+  const reels = pkgCovers().has(NL.AFR) ? [] : [NL.SMR, NL.AFR]; // Premium already has the Premium Reel
   return [...reels, NL.TWI, ...NL.EXTRAS.filter(id => id !== NL.TWI)];
 }
 // "Everything in Base, plus a Zillow 3D Tour": built from the packages' own inclusions, so edits in HQ carry over
