@@ -34,7 +34,13 @@ const ono = x => x?.order_no || (x?.number ? '#' + x.number : '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const STEPS = ['Property', 'Services', 'Schedule', 'Review & Pay']; // address first; to revert, swap back here + in isValid/validate/navs/render
+// Progress bar in the header (order page only). at = the part of the form a tap scrolls to; needs = nextMissing() answers that keep the step current.
+const STEPS = [
+  { label: 'Property', at: 'o-type', needs: ['o-type', 'o-size'] },
+  { label: 'Services', at: 'o-svc', needs: ['o-svc'] },
+  { label: 'Shoot', at: 'o-addr', needs: ['o-addr', 'o-time'] },
+  { label: 'Confirm', at: 'o-you', needs: ['o-you'] },
+];
 
 async function api(action, body = {}, fn = 'booking') {
   const { data, error } = await sb.functions.invoke(fn, { body: { action, ...body } });
@@ -2271,7 +2277,18 @@ function vOne() {
   const you = a.sqftLabel && haveSvc && aOk && S.start ? `<section class="o-sec" id="o-you">${vReview(true)}</section>` : '';
   return vFormPick() + type + size + svcs + addons + addr + time + you + (S.error && !S.start ? `<div class="msg err">${esc(S.error)}</div>` : '');
 }
+function drawSteps() { // fills through the first section still needing an answer; all filled = ready to submit
+  const el = $('steps'), miss = nextMissing(), cur = miss ? STEPS.findIndex(s => s.needs.includes(miss)) : STEPS.length - 1;
+  if (!el.childElementCount) el.innerHTML = STEPS.map((s, i) => `<button type="button" class="step" onclick="kv.toStep(${i})"><i aria-hidden="true"></i><span>${s.label}</span></button>`).join('');
+  [...el.children].forEach((b, i) => {
+    b.classList.toggle('done', i < cur); b.classList.toggle('on', i === cur); b.disabled = i > cur || !!S.busy;
+    i === cur ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current');
+  });
+  document.body.style.setProperty('--toph', document.querySelector('header.top').offsetHeight + 'px'); // sections stop below the pinned header
+}
+Object.assign(window.kv, { toStep(i) { document.getElementById(STEPS[i].at)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 function updBar() { // bottom button: names the next thing to do, then "Submit Order"
+  drawSteps();
   const nb = $('barNext'); if (!nb) return;
   nb.textContent = S.checkout ? 'Pay & Submit' : { 'o-type': 'Choose your media', 'o-size': isLand() ? 'Choose land size' : 'Choose home size', 'o-svc': 'Choose services', 'o-addr': 'Enter address', 'o-time': 'Pick a time', 'o-you': 'Your details' }[nextMissing()] || 'Submit Order';
   if (rowsOn() && !S.checkout && nextMissing()) nb.textContent = 'Continue';
@@ -2435,8 +2452,7 @@ function render() {
   if (portal) { $('view').innerHTML = vPortalOrDelivery(); return; }
   if (acct) { $('view').innerHTML = vAccount(); return; }
   if (done) { $('view').innerHTML = vDone(); return; }
-  $('steps').innerHTML = STEPS.map((s, i) => `<button class="step ${S.step === i ? 'on' : ''} ${S.step > i ? 'done' : ''}" ${canReach(i) && !S.busy ? '' : 'disabled'} onclick="kv.go(${i})"><b>${S.step > i ? '✓' : i + 1}</b><span class="lbl">${s}</span></button>`).join('');
-  S.step = 3; $('steps').style.display = 'none';
+  S.step = 3;
   if (S.checkout?.elements && $('pay-el')?.childElementCount) {
     // Stripe's card form is mounted: patch only the error and buttons so the iframe isn't reloaded
     const tmp = document.createElement('div'); tmp.innerHTML = vReview(true);
