@@ -615,7 +615,7 @@ NL.line = {
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Photos and drone, ready to list.',
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Everything in Base, plus a Zillow 3D Tour.',
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Everything in Base, plus a reel made for social media.',
-  '271ce816-6215-4ead-b063-d4ae920276bc': 'The Premium Reel, the Zillow 3D Tour and an agent intro in one shoot.',
+  '271ce816-6215-4ead-b063-d4ae920276bc': 'The Agent Reel, the Zillow 3D Tour and an agent intro in one shoot.',
 };
 NL.thumb = { [NL.PHOTO]: 'ex/essentials/living', [NL.DRONE]: 'ex/premium/aerial-yard', [NL.ZIL]: 'ex/zillow/kitchen-living', [NL.AFR]: 'svc/reels', [NL.SMR]: 'svc/reels', [NL.TWI]: 'svc/twilight', 'ccbb8503-18b6-4f76-8193-5c7c056c97f0': 'addons/3d-floor-plan', 'd7f8797f-5243-4de0-b4d0-28d0ce3c6403': 'addons/community-photos', '9550aba6-e6a5-4072-8633-00b538039a4b': 'addons/virtual-staging' };
 const bxOpen = new Set(); // cards with "+ N more included" tapped open
@@ -684,7 +684,7 @@ function sxOffer() { // services listed in step 4 for the current choice, in ord
 const SX_TEXT = {
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': () => `${photoCount()} listing photos, drone photos and a 2D floor plan.`,
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': () => `${photoCount()} listing photos, drone photos, 2D floor plan and a Zillow 3D Tour.`,
-  '271ce816-6215-4ead-b063-d4ae920276bc': () => `${photoCount()} listing photos, drone photos, 2D floor plan, Zillow 3D Tour and a Premium Reel.`,
+  '271ce816-6215-4ead-b063-d4ae920276bc': () => `${photoCount()} listing photos, drone photos, 2D floor plan, Zillow 3D Tour and an Agent Reel.`,
   '3653dd3a-6659-4296-be2a-67e532dbf2a7': () => '10–15 ground and drone photos, 3 with property lines.',
   'a396a93f-1c81-47ff-9191-6516de25612d': () => '10–15 ground and drone photos, 3 with property lines, and an aerial video.',
 };
@@ -695,11 +695,13 @@ function sxLine(p, list) {
   const more = inc.filter(i => !prev.includes.includes(i)).map(short);
   return `Everything in ${prev.name}${more.length ? `, plus ${more.length > 1 ? more.slice(0, -1).join(', ') + ' and ' : ''}${more[more.length - 1]}` : ''}`;
 }
+// Dec 26: short grey line under the two listing reels, so agents see which one features them
+const SX_SUB = { [NL.SMR]: 'Vertical video of the home', [NL.AFR]: 'Vertical video of the home, featuring you' };
 function vSimple() {
   const list = sxPkgs(), alc = sxAlc(), offer = sxOffer().map(svc).filter(Boolean);
   const card = (id, name, price, line, on, tag) => `<button type="button" class="sx-p${on ? ' on' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
       <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em>${esc(tag)}</em>` : ''}</span><span class="sx-m">${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
-  const row = s => { const on = S.items.has(s.id); return `<button type="button" class="sx-a${on ? ' on' : ''}${s.id === NL.CAM ? ' sub' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"><span class="sx-b">${CHECK}</span><span>${esc(s.name)}</span><b>${s.id === NL.CAM ? '+' : ''}${money(svcPrice(s))}</b></button>`; };
+  const row = s => { const on = S.items.has(s.id); return `<button type="button" class="sx-a${on ? ' on' : ''}${s.id === NL.CAM ? ' sub' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"><span class="sx-b">${CHECK}</span><span>${esc(s.name)}${SX_SUB[s.id] ? `<small>${SX_SUB[s.id]}</small>` : ''}</span><b>${s.id === NL.CAM ? '+' : ''}${money(svcPrice(s))}</b></button>`; };
   return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
       <div class="sx-g">${list.map(p => card(p.id, p.name, money(+p.price + sizeAdj(p)), sxLine(p, list), S.pkg === p.id, NL.badge[p.id])).join('')}${isLand() ? '' : card('alc', 'À La Carte', 'Pick items below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
     ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;

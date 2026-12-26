@@ -1578,6 +1578,7 @@ body.sx .fg select,body.sx .fg input,body.sx .fg textarea{font-size:16px}
 .sx-a{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:50px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--body);font:500 15px/1.35 var(--bf);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sx-a:first-child{border-top:0}
 .sx-a b{font-weight:700;color:#2f3e50}
+.sx-a small{display:block;text-wrap:balance;margin-top:1px;font-size:13px;font-weight:400;color:var(--slate)}
 .sx-a.sub{padding-left:34px;border-top:0}
 .sx-b{width:22px;height:22px;border:1.5px solid #8793a5;border-radius:6px;display:grid;place-items:center;background:#fff}
 .sx-b svg{width:14px;height:14px;stroke:#fff;opacity:0}
