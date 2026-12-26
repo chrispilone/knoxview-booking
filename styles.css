@@ -1572,6 +1572,10 @@ body.sx .fg select,body.sx .fg input,body.sx .fg textarea{font-size:16px}
 .sx-n em{display:inline-block;margin-left:8px;padding:4px 8px;border-radius:20px;background:var(--pale);color:#3e5064;font:600 11px/1 var(--bf);vertical-align:2px}
 .sx-l{display:block;margin-top:5px;font-size:13.5px;line-height:1.45;color:var(--slate)}
 .sx-on{position:absolute;top:-10px;left:14px;padding:4px 10px;border-radius:20px;background:#3e5064;color:#fff;font:600 11px/1.1 var(--bf)}
+/* Dec 26: once one is picked, the other options go gray (still tappable, to switch) */
+.sx-g:has(.sx-p.on) .sx-p:not(.on){background:#eceef1;border-color:#e2e5e9}
+.sx-g:has(.sx-p.on) .sx-p:not(.on) :is(.sx-n,.sx-m,.sx-l){color:#667180}
+.sx-g:has(.sx-p.on) .sx-p:not(.on) .sx-n em{background:#dfe2e6;color:#667180}
 .sx-as{margin:-6px 0 -10px}
 .sx-a{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:50px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--body);font:500 15px/1.35 var(--bf);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sx-a:first-child{border-top:0}

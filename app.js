@@ -560,7 +560,8 @@ NL.EXTRAS.push(NL.TWI); // Dec 16: Twilight Photos is an add-on (with a package 
 NL.pkgOnly = [NL.UP, ...NL.EXTRAS, NL.LREEL, NL.CAM]; // Dec 16: Social Media Reel bookable on its own again (was in this list)
 // One reel per order: the two reels and the upgrade exclude each other
 NL.LV = '4d0a407c-cb2c-4940-af07-782e8e8c0c23'; // Dec 26: Listing Video $295, À La Carte only (the $195 Social Media Reel is a package add-on only)
-NL.oneOf = [NL.SMR, NL.AFR, NL.UP]; // Listing Video isn't here, so it can be booked together with the Agent Reel
+NL.PAR = 'e2d445c1-32b5-45fa-964f-5f8ecf2f7f75'; // Dec 26: Premium Agent Reel $295, package add-on only (the $350 Agent Reel is sold on its own)
+NL.oneOf = [NL.SMR, NL.AFR, NL.UP, NL.PAR]; // Listing Video isn't here, so it can be booked together with the Agent Reel
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
 function nlTidy(last) {
   if (!isNL()) return;
@@ -677,7 +678,7 @@ const sxPkgs = () => { const at = id => { const i = NL.order.indexOf(id); return
 function sxOffer() { // services listed in step 4 for the current choice, in order
   if (isLand()) return S.pkg ? NL.landAdds : [];
   if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.LV, NL.AFR, NL.TWI] : [];
-  const reels = pkgCovers().has(NL.AFR) ? [] : [NL.SMR, NL.AFR]; // Premium already has the Premium Reel
+  const reels = pkgCovers().has(NL.AFR) ? [] : [NL.SMR, NL.PAR]; // Premium and Luxury already have the Agent Reel
   return [...reels, ...NL.EXTRAS.filter(id => id !== NL.TWI), NL.TWI]; // Twilight Photos last
 }
 // "Everything in Base, plus a Zillow 3D Tour": built from the packages' own inclusions, so edits in HQ carry over
@@ -703,7 +704,7 @@ function vSimple() {
       <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em>${esc(tag)}</em>` : ''}</span><span class="sx-m">${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
   const row = s => { const on = S.items.has(s.id); return `<button type="button" class="sx-a${on ? ' on' : ''}${s.id === NL.CAM ? ' sub' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"><span class="sx-b">${CHECK}</span><span>${esc(s.name)}</span><b>${s.id === NL.CAM ? '+' : ''}${money(svcPrice(s))}</b></button>`; };
   return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
-      <div class="sx-g">${list.map(p => card(p.id, p.name, money(+p.price + sizeAdj(p)), sxLine(p, list), S.pkg === p.id, NL.badge[p.id])).join('')}${isLand() ? '' : card('alc', 'À La Carte', 'Pick items below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
+      <div class="sx-g">${list.map(p => card(p.id, p.name, money(+p.price + sizeAdj(p)), sxLine(p, list), S.pkg === p.id, NL.badge[p.id])).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
     ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;
 }
 kv.sxPick = (id, el) => { // one choice at a time; tapping the picked card again changes nothing
@@ -819,7 +820,7 @@ function vNL(inline) {
   }
   return `<section class="sec nl">${nlBar('Packages')}
     ${pk.map(pkgCard).join('')}
-    ${alcCards ? `${nlBar('À La Carte')}${alcCards}` : ''}</section>
+    ${alcCards ? `${nlBar('Individual Services')}${alcCards}` : ''}</section>
     ${inline ? '' : `<div class="nav"><button class="btn o" onclick="kv.go(0)">Back</button><button class="btn" onclick="kv.go(2)" ${inCart().size ? '' : 'disabled'}>Continue to schedule</button></div>`}`;
 }
 // Custom page price below the normal price: show the normal price crossed out
@@ -864,7 +865,7 @@ function vServices(inline) {
     ${rl.length ? `<section class="sec v2-sec"><div class="sec-h"><i style="background:#2b5c96"></i><h2>Social Media Reels</h2></div>
       <p class="d">Vertical videos made for Instagram, Facebook and TikTok. Add one to a package or book it on its own.</p>
       <div class="list">${rl.map(row).join('')}</div></section>` : ''}
-    ${alc.length ? `<section class="sec v2-sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>À La Carte Services</h2></div>
+    ${alc.length ? `<section class="sec v2-sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>Individual Services</h2></div>
       <p class="d">${S.pkg ? `Add services to your ${esc(svc(S.pkg).name)} package, or book any service on its own.` : 'Need just one thing? Book any service on its own.'} A basic floor plan is included with every photo shoot.</p>
       <div class="list">${alc.map(row).join('')}</div></section>` : ''}
     ${inline ? '' : `<div class="nav"><button class="btn o" onclick="kv.go(0)">Back</button><button class="btn" onclick="kv.go(2)" ${inCart().size ? '' : 'disabled'}>Continue to schedule</button></div>`}`;
@@ -873,13 +874,13 @@ function vServices(inline) {
   const tab = isLand() ? 'pkg' : onlyOne ? (packages().length ? 'pkg' : 'alc') : (S.svcTab || 'pkg'), nAlc = [...S.items].length;
   const tabs = `<div class="svc-tabs" role="tablist">
       <button type="button" role="tab" aria-selected="${tab === 'pkg'}" class="${tab === 'pkg' ? 'on' : ''}" onclick="kv.svcTab('pkg')">Packages${S.pkg ? ' <i>1</i>' : ''}</button>
-      <button type="button" role="tab" aria-selected="${tab === 'alc'}" class="${tab === 'alc' ? 'on' : ''}" onclick="kv.svcTab('alc')">À La Carte${nAlc ? ` <i>${nAlc}</i>` : ''}</button></div>`;
+      <button type="button" role="tab" aria-selected="${tab === 'alc'}" class="${tab === 'alc' ? 'on' : ''}" onclick="kv.svcTab('alc')">Individual Services${nAlc ? ` <i>${nAlc}</i>` : ''}</button></div>`;
   return `${isLand() || onlyOne ? '' : tabs}
     ${tab === 'pkg' ? `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>${isLand() ? 'Land Media Packages' : isCustom() ? esc(PAGE().title) + ' Packages' : 'Listing Media Packages'}</h2></div>
       ${S.pkg ? `<p class="pkg-note">${esc(svc(S.pkg).name)} selected. Tap it again to choose a different package.</p>` : ''}<div class="pkgs">${pk}</div>
       </section>
     ${SHOW_UPSELLS && ups ? `<section class="sec">${ups}</section>` : ''}`
-    : `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>À La Carte Services</h2></div>
+    : `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>Individual Services</h2></div>
       <p class="d">${S.pkg ? `Add services to your ${esc(svc(S.pkg).name)} package, or book any service on its own.` : 'Need just one thing? Book any service on its own.'} A basic floor plan is included with every photo shoot.</p>
       <div class="list">${alacarte().map(row).join('')}</div>
       ${onlyOne ? '' : `<p class="svc-switch"><a href="javascript:kv.svcTab('pkg')">← Back to packages</a></p>`}</section>`}
