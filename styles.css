@@ -1624,7 +1624,10 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 .sxw-m.c{background:#fff;border-bottom:1px solid var(--line)}
 .sxw-m.c img{object-fit:contain;padding:14px}
 .sxw-m.v{aspect-ratio:auto;height:min(46vh,430px);background:#18212c}
-.sxw-m.v img{opacity:.35;filter:blur(8px);transform:scale(1.1)}
+.sxw-m.v:has(iframe.on) img{opacity:.35;filter:blur(8px);transform:scale(1.1)} /* a clear photo until the video plays */
+.sxw-m.v::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;filter:drop-shadow(0 1px 4px rgba(0,0,0,.5));animation:sxwspin .8s linear infinite}
+.sxw-m.v:has(iframe.on)::after{display:none}
+@keyframes sxwspin{to{transform:rotate(1turn)}}
 .sxw-m.v iframe{position:absolute;top:0;left:50%;height:100%;aspect-ratio:9/16;transform:translateX(-50%);border:0;opacity:0;transition:opacity .3s}
 .sxw-m.v iframe.on{opacity:1}
 .sxw-tour{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:10px 16px;border:0;border-radius:20px;background:rgba(255,255,255,.95);color:#3e5064;font:600 14px/1 var(--bf);cursor:pointer}

@@ -755,7 +755,7 @@ function vSimple() {
   const list = sxPkgs(), alc = sxAlc(), offer = sxOffer().map(svc).filter(Boolean);
   const card = (id, name, price, line, on, tag) => `<button type="button" class="sx-p${on ? ' on' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
       <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em>${esc(tag)}</em>` : ''}</span><span class="sx-m">${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
-  const row = s => { const on = S.items.has(s.id), info = SX_INFO[s.id]; // the name opens the example window; anywhere else on the row checks it
+  const row = s => { const on = S.items.has(s.id), info = !isLand() && SX_INFO[s.id]; // listing media only; the name opens the example window; anywhere else on the row checks it
     return `<div class="sx-a${on ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.toggle('${s.id}')" aria-pressed="${on}" aria-label="${esc(s.name)}, ${money(svcPrice(s))}"></button><span class="sx-b">${CHECK}</span><span>${info ? `<button type="button" class="sx-i" onclick="kv.info('${s.id}')" aria-haspopup="dialog" aria-label="See an example: ${esc(s.name)}">${esc(s.name)}</button>` : esc(s.name)}</span><b>${money(svcPrice(s))}</b></div>`; };
   return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
       <div class="sx-g">${list.map(p => card(p.id, p.name, money(+p.price + sizeAdj(p)), sxLine(p, list), S.pkg === p.id, NL.badge[p.id])).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
