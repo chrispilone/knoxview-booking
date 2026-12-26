@@ -698,11 +698,65 @@ function sxLine(p, list) {
   const more = inc.filter(i => !prev.includes.includes(i)).map(short);
   return `Everything in ${prev.name}${more.length ? `, plus ${more.length > 1 ? more.slice(0, -1).join(', ') + ' and ' : ''}${more[more.length - 1]}` : ''}`;
 }
+// ===== Example window (Dec 26): tapping a service's name shows what it is, without checking it. Photos and videos load only when opened.
+// img = photo; video = Vimeo id (plays muted); tour = opens the 3D tour full size. fit: 'contain' for floor plans.
+const SX_INFO = {
+  [NL.SMR]: { video: '1229552456', img: 'ex/social/aerial-wide-lg', text: 'A vertical video of the home, made for social media.', list: ['Made for Instagram, Facebook and TikTok', 'Edited to grab attention fast'] },
+  [NL.PAR]: { video: '1216825550', img: 'ex/premium/aerial-yard-lg', text: 'A vertical video of the home, with you featured.', list: ['Made for Instagram, Facebook and TikTok', 'Edited to grab attention fast'] },
+  [NL.AFR]: { video: '1216825550', img: 'ex/premium/aerial-yard-lg', text: 'A vertical video of the home, with you featured.', list: ['Made for Instagram, Facebook and TikTok', 'Edited to grab attention fast'] },
+  [NL.LV]: { video: '1229552456', img: 'ex/social/aerial-wide-lg', text: 'A vertical video that walks buyers through the home.', list: ['Made for Instagram, Facebook and TikTok', 'Edited to grab attention fast'] },
+  [NL.EXTRAS[0]]: { img: 'addons/3d-floor-plan', fit: 'contain', text: 'A 3D view of the layout that shows how furniture fits.', list: ['Realistic materials and furniture'] },
+  [NL.EXTRAS[1]]: { img: 'addons/community-photos', text: 'Photos of the neighborhood amenities.', list: ['Pool, clubhouse, parks and more'] },
+  [NL.EXTRAS[2]]: { img: 'addons/virtual-staging', text: 'Empty rooms, digitally furnished so buyers can picture living there.', list: ['4 virtually staged photos'] },
+  [NL.TWI]: { img: 'svc/twilight', text: 'Exterior photos shot on location at dusk.', list: ['Real twilight, not a virtual edit', 'Glowing windows and rich skies'] },
+  [NL.PHOTO]: { img: 'ex/essentials/living-lg', text: 'Bright, true-to-life photos, ready for the MLS.', list: ['Interior and exterior photos', 'Basic floor plan included'] },
+  [NL.DRONE]: { img: 'ex/premium/aerial-yard-lg', text: 'Aerial photos that show the whole setting.', list: ['The lot, neighborhood and views'] },
+  [NL.ZIL]: { img: 'ex/zillow/kitchen-living-lg', tour: TOUR_ZILLOW, text: 'A virtual walk-through buyers can explore anytime.', list: ['Ready for Zillow and the MLS'] },
+};
+const CLIP_SEC = 30; // example videos play at most this many seconds, taken from the middle of the video, then repeat
+let infoBack = null;
+function clipStart(f) { // talks to the Vimeo player: jump to the middle, show it, and loop that stretch
+  const send = (method, value) => f.contentWindow?.postMessage(JSON.stringify({ method, value }), 'https://player.vimeo.com');
+  let from = -1, to = 0, jumped = 0; const show = () => f.classList.add('on'), late = setTimeout(show, 6000); // never leave it hidden if the player is slow to answer
+  const on = e => {
+    if (!f.isConnected) { removeEventListener('message', on); clearTimeout(late); return; } // window closed
+    if (e.source !== f.contentWindow || e.origin !== 'https://player.vimeo.com') return;
+    let m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (_) { return; }
+    if (m.event === 'ready') { send('addEventListener', 'timeupdate'); send('getDuration'); }
+    const len = m.method === 'getDuration' ? +m.value : m.event === 'timeupdate' ? +m.data?.duration : 0;
+    if (from < 0 && len > 0) { from = Math.max((len - CLIP_SEC) / 2, len * .3); to = Math.min(len - .6, from + CLIP_SEC); /* just short of the end, so the player never wraps to 0 */ if (from > .5) { jumped = Date.now(); send('setCurrentTime', from); } }
+    if (m.event !== 'timeupdate' || from < 0) return;
+    const t = +m.data.seconds;
+    if ((t < from - 1 || t >= to - .2) && Date.now() - jumped > 1200) { jumped = Date.now(); send('setCurrentTime', from); }
+    else if (t >= from - 1 && t < to) show();
+  };
+  addEventListener('message', on);
+}
+kv.info = id => {
+  const s = svc(id), x = SX_INFO[id]; if (!s || !x) return;
+  infoBack = document.activeElement; const on = S.items.has(id);
+  const el = document.createElement('div'); el.className = 'sxw'; el.id = 'sxw';
+  el.innerHTML = `<div class="sxw-bg" onclick="kv.infoClose()"></div><div class="sxw-box" role="dialog" aria-modal="true" aria-labelledby="sxwT">
+    <button type="button" class="sxw-x" onclick="kv.infoClose()" aria-label="Close">&times;</button>
+    <div class="sxw-m${x.video ? ' v' : ''}${x.fit ? ' c' : ''}"><img src="/img/${x.img}.jpg" alt="Example of ${esc(s.name)}">${x.video ? `<iframe src="${VIMEO(x.video)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(s.name)} example"></iframe>` : ''}${x.tour ? `<button type="button" class="sxw-tour" onclick="kv.infoTour('${id}')">Open 3D Tour</button>` : ''}</div>
+    <div class="sxw-t"><div class="sxw-h"><h3 id="sxwT">${esc(s.name)}</h3><b>${money(svcPrice(s))}</b></div><p>${esc(x.text)}</p>
+      <ul>${x.list.map(l => `<li>${CHECK}${esc(l)}</li>`).join('')}</ul>
+      <button type="button" class="btn${on ? ' o' : ''}" onclick="kv.infoClose();kv.toggle('${id}')">${on ? 'Remove from Order' : 'Add to Order'}</button></div></div>`;
+  const vid = el.querySelector('iframe'); if (vid) clipStart(vid); // listen before it loads
+  document.body.appendChild(el); document.body.classList.add('lb-open'); requestAnimationFrame(() => el.classList.add('on')); el.querySelector('.sxw-x').focus({ preventScroll: true });
+};
+kv.infoClose = () => { const el = $('sxw'); if (!el) return; el.removeAttribute('id'); el.classList.remove('on'); document.body.classList.remove('lb-open'); setTimeout(() => el.remove(), 220); if (infoBack?.isConnected) infoBack.focus({ preventScroll: true }); };
+kv.infoTour = id => { kv.infoClose(); lbOpen(`<div class="lb-tour"><iframe src="${SX_INFO[id].tour}" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowfullscreen title="3D tour example"></iframe></div>`, 'tour'); };
+addEventListener('keydown', e => { // Esc closes; Tab stays inside the window
+  const el = $('sxw'); if (!el) return; if (e.key === 'Escape') return kv.infoClose();
+  if (e.key === 'Tab') { const f = [...el.querySelectorAll('button,iframe')], a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+});
 function vSimple() {
   const list = sxPkgs(), alc = sxAlc(), offer = sxOffer().map(svc).filter(Boolean);
   const card = (id, name, price, line, on, tag) => `<button type="button" class="sx-p${on ? ' on' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
       <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em>${esc(tag)}</em>` : ''}</span><span class="sx-m">${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
-  const row = s => { const on = S.items.has(s.id); return `<button type="button" class="sx-a${on ? ' on' : ''}${s.id === NL.CAM ? ' sub' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"><span class="sx-b">${CHECK}</span><span>${esc(s.name)}</span><b>${s.id === NL.CAM ? '+' : ''}${money(svcPrice(s))}</b></button>`; };
+  const row = s => { const on = S.items.has(s.id), info = SX_INFO[s.id]; // the name opens the example window; anywhere else on the row checks it
+    return `<div class="sx-a${on ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.toggle('${s.id}')" aria-pressed="${on}" aria-label="${esc(s.name)}, ${money(svcPrice(s))}"></button><span class="sx-b">${CHECK}</span><span>${info ? `<button type="button" class="sx-i" onclick="kv.info('${s.id}')" aria-haspopup="dialog" aria-label="See an example: ${esc(s.name)}">${esc(s.name)}</button>` : esc(s.name)}</span><b>${money(svcPrice(s))}</b></div>`; };
   return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
       <div class="sx-g">${list.map(p => card(p.id, p.name, money(+p.price + sizeAdj(p)), sxLine(p, list), S.pkg === p.id, NL.badge[p.id])).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
     ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;

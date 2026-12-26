@@ -1585,7 +1585,7 @@ body.sx .fg select,body.sx .fg input,body.sx .fg textarea{font-size:16px}
 .sx-b svg{width:14px;height:14px;stroke:#fff;opacity:0}
 .sx-a.on .sx-b{background:#3e5064;border-color:#3e5064}
 .sx-a.on .sx-b svg{opacity:1}
-.sx-p:focus-visible,.sx-a:focus-visible{outline:3px solid #9aa5b1;outline-offset:2px}
+.sx-p:focus-visible,.sx-hit:focus-visible,.sx-i:focus-visible{outline:3px solid #9aa5b1;outline-offset:2px}
 body.sx .o-sec:has(.tcards),body.sx .o-sec:has(#o-size){margin-bottom:24px}
 .sx-c:has(.sx-p) .o-h{margin-bottom:18px}
 @media(max-width:480px){body.sx .o-sec:not(:has(.tcards)):not(:has(#o-size)):not(.sx-two):not(#o-you),.sx-c,body.sx #o-you>.sec{padding:18px 15px}.sx-p{padding:14px 13px}.sx-l{font-size:13px}}
@@ -1606,3 +1606,36 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 .pay-o[aria-checked="true"] .pay-r svg{opacity:1}
 .pay-o:focus-visible{outline:3px solid #9aa5b1;outline-offset:2px}
 @media(max-width:480px){#barNext{max-width:62vw;white-space:normal;line-height:1.25}}
+
+/* Example window (Dec 26): the service name is a link; the rest of the row checks it */
+.sx-a{position:relative}
+.sx-hit{position:absolute;inset:0;border:0;padding:0;background:none;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sx-a>span,.sx-a>b{position:relative;pointer-events:none}
+.sx-i{pointer-events:auto;border:0;padding:9px 6px 9px 0;margin:-9px 0;background:none;font:inherit;color:inherit;text-align:left;text-decoration:underline;text-decoration-color:#9aa5b1;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sx-i:hover{text-decoration-color:#3e5064}
+.sxw{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center}
+.sxw-bg{position:absolute;inset:0;background:rgba(24,33,44,.55);opacity:0;transition:opacity .2s}
+.sxw.on .sxw-bg{opacity:1}
+.sxw-box{position:relative;width:min(400px,92vw);max-height:92vh;overflow:auto;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(24,33,44,.3);opacity:0;transform:translateY(10px);transition:transform .22s ease,opacity .22s ease}
+.sxw.on .sxw-box{opacity:1;transform:none}
+.sxw-x{position:absolute;top:10px;right:10px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.95);color:#3e5064;font-size:26px;line-height:1;cursor:pointer}
+.sxw-m{position:relative;aspect-ratio:3/2;background:#e8ebef;overflow:hidden}
+.sxw-m img{display:block;width:100%;height:100%;object-fit:cover}
+.sxw-m.c{background:#fff;border-bottom:1px solid var(--line)}
+.sxw-m.c img{object-fit:contain;padding:14px}
+.sxw-m.v{aspect-ratio:auto;height:min(46vh,430px);background:#18212c}
+.sxw-m.v img{opacity:.35;filter:blur(8px);transform:scale(1.1)}
+.sxw-m.v iframe{position:absolute;top:0;left:50%;height:100%;aspect-ratio:9/16;transform:translateX(-50%);border:0;opacity:0;transition:opacity .3s}
+.sxw-m.v iframe.on{opacity:1}
+.sxw-tour{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:10px 16px;border:0;border-radius:20px;background:rgba(255,255,255,.95);color:#3e5064;font:600 14px/1 var(--bf);cursor:pointer}
+.sxw-t{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sxw-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sxw-h h3{margin:0;font:700 19px/1.25 var(--bf);letter-spacing:0;text-transform:none;color:#2f3e50}
+.sxw-h b{font-size:17px;color:#2f3e50}
+.sxw-t p{margin:6px 0 10px;font-size:15px;line-height:1.45;color:var(--body)}
+.sxw-t ul{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:6px}
+.sxw-t li{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--slate)}
+.sxw-t li svg{flex:none;width:15px;height:15px;stroke:#3e5064}
+.sxw-t .btn{width:100%}
+@media(max-width:640px){.sxw{align-items:flex-end}.sxw-box{width:100%;border-radius:20px 20px 0 0;transform:translateY(100%);opacity:1}}
+@media(prefers-reduced-motion:reduce){.sxw-box,.sxw-bg{transition:none}}
