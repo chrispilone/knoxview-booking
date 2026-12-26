@@ -761,12 +761,14 @@ function vSimple() {
       <div class="sx-g">${list.map(p => card(p.id, p.name, money(+p.price + sizeAdj(p)), sxLine(p, list), S.pkg === p.id, NL.badge[p.id])).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
     ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;
 }
-kv.sxPick = (id, el) => { // one choice at a time; tapping the picked card again deselects it (Dec 26)
-  if (id === 'alc' ? sxAlc() : S.pkg === id) { // its add-ons or services go with it
+let sxGlide = 0;
+kv.sxPick = (id, el) => { // one choice at a time, then the page glides to the next section; tapping the picked card again deselects it (Dec 26)
+  if (id === 'alc' ? sxAlc() : S.pkg === id) { clearTimeout(sxGlide); // its add-ons or services go with it
     rowHold(el); S.pkg = null; S.nlTab = 'pkg'; S.items = new Set(); S.pastExtras = false; cleanup(); return render();
   }
-  rowHold(el); S.pkg = id === 'alc' ? null : id; S.nlTab = id === 'alc' ? 'alc' : 'pkg'; S.pastExtras = false;
+  rowHoldN++; S.pkg = id === 'alc' ? null : id; S.nlTab = id === 'alc' ? 'alc' : 'pkg'; S.pastExtras = false;
   nlTidy(); cleanup(); render();
+  sxGlide = setTimeout(() => ($('o-add') || $('o-addr'))?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 220); // a beat to see it selected
 };
 function vRows() {
   if (CHECKS) return vChecks();
