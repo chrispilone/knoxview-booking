@@ -695,13 +695,11 @@ function sxLine(p, list) {
   const more = inc.filter(i => !prev.includes.includes(i)).map(short);
   return `Everything in ${prev.name}${more.length ? `, plus ${more.length > 1 ? more.slice(0, -1).join(', ') + ' and ' : ''}${more[more.length - 1]}` : ''}`;
 }
-// Dec 26: short grey line under the two listing reels, so agents see which one features them
-const SX_SUB = { [NL.SMR]: 'Vertical video of the home', [NL.AFR]: 'Vertical video of the home, featuring you' };
 function vSimple() {
   const list = sxPkgs(), alc = sxAlc(), offer = sxOffer().map(svc).filter(Boolean);
   const card = (id, name, price, line, on, tag) => `<button type="button" class="sx-p${on ? ' on' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
       <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em>${esc(tag)}</em>` : ''}</span><span class="sx-m">${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
-  const row = s => { const on = S.items.has(s.id); return `<button type="button" class="sx-a${on ? ' on' : ''}${s.id === NL.CAM ? ' sub' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"><span class="sx-b">${CHECK}</span><span>${esc(s.name)}${SX_SUB[s.id] ? `<small>${SX_SUB[s.id]}</small>` : ''}</span><b>${s.id === NL.CAM ? '+' : ''}${money(svcPrice(s))}</b></button>`; };
+  const row = s => { const on = S.items.has(s.id); return `<button type="button" class="sx-a${on ? ' on' : ''}${s.id === NL.CAM ? ' sub' : ''}" onclick="kv.toggle('${s.id}')" aria-pressed="${on}"><span class="sx-b">${CHECK}</span><span>${esc(s.name)}</span><b>${s.id === NL.CAM ? '+' : ''}${money(svcPrice(s))}</b></button>`; };
   return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
       <div class="sx-g">${list.map(p => card(p.id, p.name, money(+p.price + sizeAdj(p)), sxLine(p, list), S.pkg === p.id, NL.badge[p.id])).join('')}${isLand() ? '' : card('alc', 'À La Carte', 'Pick items below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
     ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;
