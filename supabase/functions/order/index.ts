@@ -96,9 +96,10 @@ Deno.serve(async (req) => {
     if (isNaN(+start)) throw new Bad('Pick an appointment time.');
 
     const { data: st } = await admin.from('booking_settings').select('payment_options, timezone').eq('id', 1).single();
-    if (!(st?.payment_options as string[] ?? []).includes('pay_later')) throw new Bad('Pay on delivery is not available. Please choose Pay Now.');
+    const payOpt = body.paymentOption === 'pay_now' ? 'pay_now' : 'pay_later'; // what the client picked (pay_now lands here when account credit covers part of it)
     const q = await booking(req, { action: 'quote', ...sel, coupon: body.coupon ? String(body.coupon).slice(0, 40) : null, email }); // server price (and coupon, checked again)
     const free = +q.total <= 0; // a coupon covered the whole order
+    if (!free && !(st?.payment_options as string[] ?? []).includes(payOpt)) throw new Bad('That payment option is not available. Please choose another.');
     const avail = await booking(req, { action: 'slots', ...sel, from: localDate(start, st.timezone || 'America/New_York'), days: 1 });
     if (!avail.days?.[0]?.times?.some((t: { start: string }) => t.start === start.toISOString())) throw new Bad('That time was just taken. Please pick another.', 409);
 
@@ -117,7 +118,7 @@ Deno.serve(async (req) => {
       coupon_id: q.coupon?.id ?? null, coupon_code: q.coupon?.code ?? null, coupon_discount: +(q.coupon?.amount || 0),
       ...(free ? { paid: true, paid_at: new Date().toISOString(), paid_method: 'coupon', payment_status: 'paid' } : {}),
       shoot_start: start.toISOString(), shoot_end: new Date(+start + q.minutes * 60000).toISOString(), duration_min: q.minutes,
-      payment_option: 'pay_later', stripe_livemode: live, order_page_id: sel.pageId,
+      payment_option: payOpt, stripe_livemode: live, order_page_id: sel.pageId,
     }).select('*').single();
     if (error) throw error;
     await addToCalendar(b).catch(e => console.error('calendar', String(e)));

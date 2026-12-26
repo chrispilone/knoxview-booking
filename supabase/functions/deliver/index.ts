@@ -126,7 +126,7 @@ function renderConfirm(b: any, a: any) {
   const place = [b.address, b.city].filter(Boolean).join(', ');
   const services = (b.items || []).map((i: any) => i.name).filter((n: string) => n && !/large property|travel|fee/i.test(n)).join(', ') || 'Listing media';
   const money = (n: number) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
-  const payment = b.invoice === false ? '' : b.paid ? 'Paid, thank you!' : `${money(b.total)}, due on delivery`;
+  const payment = b.invoice === false ? '' : b.paid ? (b.payment_option === 'pay_now' ? 'Pay Now: paid, thank you!' : 'Paid, thank you!') : b.payment_option === 'pay_later' ? `Book Now, Pay Later: ${money(b.total)} when your media is ready` : `${money(b.total)}, due on delivery`;
   const row = (k: string, v: string) => `<tr><td style="padding:7px 0;${F}font-size:12px;line-height:18px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#1f3c66;width:110px;vertical-align:top;">${k}</td><td style="padding:7px 0;${F}font-size:15px;line-height:22px;color:#44546b;vertical-align:top;">${v}</td></tr>`;
   const p = (x: string) => `<p style="${P}">${esc(x)}</p>`;
   const heading = 'Shoot confirmed';

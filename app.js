@@ -58,7 +58,7 @@ const S = {
   addr: { street: '', unit: '', city: '', state: 'TN', zip: '', sqftLabel: '', occupancy: '', access: '', files: [] },
   slots: null, slotsFrom: null, slotsLoading: false, start: null, startLabel: '',
   contact: { first: '', last: '', email: '', phone: '', brokerage: '', notes: '' },
-  payOpt: 'save_card', errors: {}, busy: false, useCredit: true,
+  payOpt: 'pay_later', errors: {}, busy: false, useCredit: true,
   cp: { on: false, code: '', applied: null, err: '', busy: false }, // coupon code at checkout (applied = { code, label, kind, value, min_total })
   checkout: null, // { booking, clientSecret, intentType, elements }
   done: null, login: null, pdata: null, after: '',
@@ -245,9 +245,9 @@ const appearance = { theme: 'stripe', variables: { colorPrimary: '#3e5064', colo
 // "Submit Order": no card now, payment upon delivery (the `order` function books it and adds it to the calendar)
 async function submitOrder() {
   if (!checkAll()) return;
-  S.busy = true; S.error = ''; S.payOpt = 'pay_later'; render();
+  S.busy = true; S.error = ''; if (dueNow() > 0) S.payOpt = payPick().id; render();
   try {
-    S.done = await api('submit', { ...selection(), start: S.start, address: addrOut(), contact: S.contact }, 'order');
+    S.done = await api('submit', { ...selection(), start: S.start, address: addrOut(), contact: S.contact, paymentOption: S.payOpt }, 'order'); S.done.payOption = S.payOpt;
     freshAfterOrder();
     if (S.useCredit && myCredit()) { // "use my credit" ticked: put their account credit on this order now
       const c = await api('apply_credit', { numbers: [S.done.number] }, 'invoices').catch(() => null);
@@ -269,7 +269,7 @@ async function startCheckout() {
   if (S.useCredit && myCredit()) { // with credit: book it, use the credit, then card for whatever is left
     S.busy = true; S.error = ''; render();
     try {
-      S.done = await api('submit', { ...selection(), start: S.start, address: addrOut(), contact: S.contact }, 'order');
+      S.done = await api('submit', { ...selection(), start: S.start, address: addrOut(), contact: S.contact, paymentOption: S.payOpt }, 'order'); S.done.payOption = S.payOpt;
       freshAfterOrder();
       S.view = 'done'; S.checkout = null; history.replaceState(null, '', '/');
       S.busy = false; render(); window.scrollTo({ top: 0 });
@@ -308,7 +308,7 @@ async function confirmPay() {
 }
 async function finishBooking(id, token) {
   try {
-    S.done = await api('confirm', { bookingId: id, token });
+    S.done = await api('confirm', { bookingId: id, token }); S.done.payOption = 'pay_now';
     freshAfterOrder();
     S.view = 'done'; S.checkout = null;
     history.replaceState(null, '', '/');
@@ -1017,10 +1017,34 @@ function vSchedule(inline) {
 }
 window.S_pickDate = d => { S.pickDate = d; render(); };
 
+// ===== How would you like to pay? (Dec 26). Shown only when something is due. An option shows when it's on in HQ → Settings →
+// Invoicing (booking_settings.payment_options) and `ready`. Pay at Close stays ready:false until Titus is connected and tested.
+const PAY_OPTS = [
+  { id: 'pay_later', name: 'Book Now, Pay Later', line: () => 'Pay when your media is ready.', btn: () => 'Submit Order', ready: true },
+  { id: 'pay_now', name: 'Pay Now', line: d => `Pay ${amt(d)} by card today.`, btn: d => `Pay ${amt(d)} and Submit Order`, ready: true },
+  { id: 'pay_at_close', name: 'Pay at Close', line: () => '$0 today. Pay when the home sells, through Titus.', btn: () => 'Continue to Pay at Close', ready: false },
+];
+const amt = n => n % 1 ? money2(n) : money(n);
+const dueNow = () => Math.max(0, Math.round((total() - (S.useCredit ? myCredit() || 0 : 0)) * 100) / 100); // after coupon and account credit
+const payOpts = () => { const on = S.config?.settings?.payment_options || ['pay_later', 'pay_now']; return PAY_OPTS.filter(o => o.ready && on.includes(o.id)); };
+const payPick = () => dueNow() > 0 ? payOpts().find(o => o.id === S.payOpt) || payOpts()[0] || PAY_OPTS[0] : PAY_OPTS[0];
+const payBtn = () => payPick().btn(dueNow());
+kv.payGo = () => payPick().id === 'pay_now' ? startCheckout() : submitOrder();
+kv.payKey = (e, i) => { // arrow keys move between the options, like any set of radio buttons
+  const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], os = payOpts(); if (!d) return;
+  e.preventDefault(); kv.setPay(os[(i + d + os.length) % os.length].id); document.querySelector('.pay-o[aria-checked="true"]')?.focus();
+};
+function vPay(title) {
+  const pick = payPick(), d = dueNow(), os = payOpts();
+  if (!(d > 0) || !os.length) return '';
+  return `<section class="sec" id="o-pay"><div class="sec-h"><i style="background:#3e5064"></i><h2>${title}</h2></div>
+    <div class="panel">${S.checkout ? `<div class="pay" style="margin-top:0"><b style="color:var(--primary)">Pay Now · ${amt(S.checkout.booking.total)}</b><div id="pay-el"></div></div>`
+      : `<div class="pay-os" role="radiogroup" aria-label="How would you like to pay?">${os.map((o, i) => `<button type="button" class="pay-o" role="radio" aria-checked="${o === pick}" tabindex="${o === pick ? 0 : -1}" onclick="kv.setPay('${o.id}')" onkeydown="kv.payKey(event,${i})" ${S.busy ? 'disabled' : ''}>
+        <span class="pay-r">${CHECK}</span><span><b>${o.name}</b><small>${o.line(d)}</small></span></button>`).join('')}</div>`}</div></section>`;
+}
 function vReview(inline) {
   const a = S.addr, when = S.start ? new Date(S.start).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + S.startLabel : '';
   const locked = !!S.checkout;
-  const payLabels = { save_card: ['Save card now, charge on delivery', 'Your card is charged when your media is delivered.'], pay_now: ['Pay in full now', ''] };
   return `<section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>${simpleOn() && inline ? '7. ' : ''}Your details</h2></div>
     ${S.session ? `<p class="d">Signed in as ${esc(S.session.user.email)}.</p>` : `<p class="d">Booked with us before? <a href="#account">Sign in</a> to see all your orders in one place.</p>`}
     <div class="panel"><fieldset ${locked ? 'disabled' : ''} style="border:0;padding:0;margin:0"><div class="fg">
@@ -1031,7 +1055,7 @@ function vReview(inline) {
       ${field('brokerage', 'Brokerage', 'contact', { req: false, full: true, ac: 'organization' })}
       ${field('notes', 'Notes for the photographer', 'contact', { req: false, full: true, area: true })}
     </div></fieldset></div></section>
-    <section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>Review &amp; pay</h2></div>
+    <section class="sec"><div class="sec-h"><i style="background:#3e5064"></i><h2>Review your order</h2></div>
     <div class="panel review"><dl style="margin:0">
       <dt>Property</dt><dd>${esc(a.street)}${a.unit ? ', ' + esc(a.unit) : ''}, ${esc(a.city)}, ${esc(a.state)} ${esc(a.zip)}<br><span class="hint">${esc(a.sqftLabel)}${a.occupancy ? ' · ' + esc(a.occupancy) : ''}</span></dd>
       <dt>Appointment</dt><dd>${esc(when)}</dd>
@@ -1042,18 +1066,16 @@ function vReview(inline) {
     ${locked ? '' : vCoupon()}
     ${myCredit() && !locked ? `<label class="cr-box" style="margin-top:14px"><input type="checkbox" ${S.useCredit ? 'checked' : ''} onchange="kv.useCredit(this.checked)">
       <span><b>Use my account credit</b><small>You have ${money2(myCredit())} available.${S.useCredit ? ` ${money2(Math.min(myCredit(), total()))} comes off this order, so ${Math.max(0, total() - myCredit()) > 0 ? `you pay ${money2(Math.max(0, total() - myCredit()))}` : "there's nothing left to pay"}.` : ''}</small></span></label>` : ''}
-    ${locked ? `<div class="pay"><b style="color:var(--primary)">Pay now · ${money(S.checkout.booking.total)}</b><div id="pay-el"></div></div>` : ''}
     </div></section>
+    ${vPay(`${simpleOn() && inline ? '8. ' : ''}How would you like to pay?`)}
     <div id="revErr">${S.error ? `<div class="msg err">${esc(S.error)}</div>` : ''}</div>
     <div class="nav" id="revNav">
       ${locked
         ? `<button class="btn o" onclick="kv.cancelPay()" ${S.busy ? 'disabled' : ''}>Back</button>
-           <button class="btn" onclick="kv.confirmPay()" ${S.busy ? 'disabled' : ''}>${S.busy ? '<span class="spin"></span>' : 'Pay ' + money(S.checkout.booking.total) + ' &amp; Submit Order'}</button>`
+           <button class="btn" onclick="kv.confirmPay()" ${S.busy ? 'disabled' : ''}>${S.busy ? '<span class="spin"></span>' : `Pay ${amt(S.checkout.booking.total)} and Submit Order`}</button>`
         : `${inline ? '<span></span>' : `<button class="btn o" onclick="kv.go(2)" ${S.busy ? 'disabled' : ''}>Back</button>`}
            <div class="submit-opts">
-             <div class="submit-main"><button class="btn" onclick="kv.submitOrder()" ${S.busy ? 'disabled' : ''}>${S.busy && S.payOpt === 'pay_later' ? '<span class="spin"></span>' : 'Submit Order'}</button>
-               <small>Payment upon delivery</small></div>
-             ${total() > 0 ? `<button class="btn o" onclick="kv.startCheckout()" ${S.busy ? 'disabled' : ''}>${S.busy && S.payOpt === 'pay_now' ? '<span class="spin"></span>' : 'Pay Now and Submit Order'}</button>` : ''}
+             <button class="btn" onclick="kv.payGo()" ${S.busy ? 'disabled' : ''}>${S.busy ? '<span class="spin"></span>' : payBtn()}</button>
            </div>`}
     </div>
     <p class="terms-note">By submitting an order, you agree to our <a href="javascript:kv.showTerms()">Terms &amp; Conditions</a>.</p>`;
@@ -1065,7 +1087,7 @@ function vDone() {
   return `<div class="panel done-box"><div class="big" style="${ok ? '' : 'background:#c08a1e'}">${CHECK}</div>
     <h2 style="font-size:28px">${ok ? "You're booked" : 'Almost done'}</h2>
     <p>${ok ? `Order ${esc(ono(d))} · ${esc(when)}` : 'We received your order but the payment is still processing. We\'ll confirm by email.'}</p>
-    <p class="hint">${d.creditUsed ? `${money2(d.creditUsed)} of your account credit was used. ` : ''}${d.paymentStatus === 'paid' ? 'Paid in full. ' : d.paymentStatus === 'card_saved' ? 'Your card is saved and will be charged when your media is delivered. ' : 'Payment is due when your media is delivered. '}A confirmation is on its way.</p>
+    <p class="hint">${d.creditUsed ? `${money2(d.creditUsed)} of your account credit was used. ` : ''}${d.paymentStatus === 'paid' ? (d.payOption === 'pay_now' ? 'Pay Now: paid in full. ' : 'Paid in full. ') : d.paymentStatus === 'card_saved' ? 'Your card is saved and will be charged when your media is delivered. ' : d.payOption === 'pay_now' ? 'Your card payment isn\'t finished yet. You can pay any time from Invoices. ' : 'Book Now, Pay Later: pay when your media is ready. '}</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
       <a class="btn" href="#listings" style="text-decoration:none">View my listings</a>
       <button class="btn o" onclick="location.href='/'">Book another</button></div></div>`;
@@ -2348,10 +2370,17 @@ Object.assign(window.kv, { toStep(i) {
   el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 } });
 document.addEventListener('focusin', e => { if (S.view === 'book' && !S.loading && e.target.dataset?.o === 'addr' && inCart().size) moveOn(); });
+const payUnseen = () => { // phones: details are done but the pay options are still below the screen, so the bar goes there first
+  if (S.checkout || S.sawPay) return false;
+  const el = $('o-pay'); if (!el || !innerHeight) return false;
+  if (el.getBoundingClientRect().top < innerHeight * .7) { S.sawPay = true; return false; }
+  return true;
+};
+addEventListener('scroll', () => { if (S.view === 'book' && !S.sawPay && $('o-pay') && !payUnseen()) updBar(); }, { passive: true });
 function updBar() { // bottom button: names the next thing to do, then "Submit Order"
   drawSteps();
   const nb = $('barNext'); if (!nb) return;
-  nb.textContent = S.checkout ? 'Pay & Submit' : { 'o-type': 'Choose your media', 'o-size': isLand() ? 'Choose land size' : 'Choose home size', 'o-svc': 'Choose services', 'o-addr': 'Enter address', 'o-time': 'Pick a time', 'o-you': 'Your details' }[nextMissing()] || 'Submit Order';
+  nb.textContent = S.checkout ? 'Pay & Submit' : { 'o-type': 'Choose your media', 'o-size': isLand() ? 'Choose land size' : 'Choose home size', 'o-svc': 'Choose services', 'o-addr': 'Enter address', 'o-time': 'Pick a time', 'o-you': 'Your details' }[nextMissing()] || (payUnseen() ? 'Continue' : payBtn());
   if ((rowsOn() || simpleOn()) && !S.checkout && nextMissing()) nb.textContent = 'Continue';
   nb.disabled = !!S.busy;
 }
@@ -2534,7 +2563,7 @@ function render() {
       if (m === 'o-svc' && sxAlc()) m = 'o-add';
       else if (m === 'o-addr' && !S.pastExtras && $('o-add').getBoundingClientRect().top > innerHeight * .45) m = 'o-add';
     }
-    if (m === 'o-addr') moveOn(); S.checkout ? confirmPay() : m ? document.getElementById(m)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : submitOrder(); };
+    if (m === 'o-addr') moveOn(); S.checkout ? confirmPay() : m ? document.getElementById(m)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : payUnseen() ? $('o-pay').scrollIntoView({ behavior: 'smooth', block: 'start' }) : kv.payGo(); };
   oneAfterRender();
 }
 document.addEventListener('input', e => {

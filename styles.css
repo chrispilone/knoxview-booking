@@ -642,8 +642,6 @@ body.landing .top,body.landing #main,body.landing .bar,body.landing .sheet{displ
 
 /* Review: Submit Order / Pay Now and Submit Order */
 .submit-opts{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end}
-.submit-main{display:flex;flex-direction:column;align-items:center;gap:6px}
-.submit-main small{font-size:13px;color:var(--body)}
 @media (max-width:640px){
   #revNav{flex-direction:column-reverse;align-items:stretch;gap:12px}
   #revNav>.btn{width:100%}
@@ -1591,3 +1589,16 @@ body.sx .bar{background:#3e5064;border-top:0}
 body.sx .bar .t b,body.sx .bar button.link{color:#fff}
 body.sx .bar .t small{color:#e8ebef}
 body.sx .bar .btn{background:#fff;color:#3e5064}
+
+/* How would you like to pay? (Dec 26) */
+.pay-os{display:grid;gap:12px}
+.pay-o{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#2f3e50;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pay-o[aria-checked="true"]{border-color:#3e5064;box-shadow:0 0 0 1px #3e5064,0 4px 14px rgba(62,80,100,.1)}
+.pay-o b{display:block;font-weight:700;font-size:16px;line-height:1.35}
+.pay-o small{display:block;margin-top:2px;font-size:13.5px;line-height:1.45;color:var(--slate)}
+.pay-r{width:22px;height:22px;border:1.5px solid #8793a5;border-radius:50%;display:grid;place-items:center;background:#fff}
+.pay-r svg{width:13px;height:13px;stroke:#fff;opacity:0}
+.pay-o[aria-checked="true"] .pay-r{background:#3e5064;border-color:#3e5064}
+.pay-o[aria-checked="true"] .pay-r svg{opacity:1}
+.pay-o:focus-visible{outline:3px solid #9aa5b1;outline-offset:2px}
+@media(max-width:480px){#barNext{max-width:62vw;white-space:normal;line-height:1.25}}
