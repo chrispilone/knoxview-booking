@@ -1654,5 +1654,5 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 .sx-g:has(.sx-w.on) .sx-p{min-height:81px} /* same height as before the checkbox opened */
 @media(max-width:480px){.sx-g:has(.sx-w.on) .sx-p{min-height:95px}}
 @media(max-width:340px){.sx-g:has(.sx-w.on) .sx-p{min-height:136px}}
-.sx-g:has(.sx-w.on) .sx-w>.sx-p{min-height:0}
+.sx-g:has(.sx-w.on) .sx-w.on>.sx-p{min-height:0}
 @media(max-width:480px){.sx-w.on>.sx-a{margin:0 13px}}
