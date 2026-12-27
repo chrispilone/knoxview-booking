@@ -673,7 +673,7 @@ function vChecks() {
     <h3 class="nr-k">Individual Services</h3><div class="nr-g">${ind.map(s => row(s, !!S.pkg)).join('')}</div></section>`;
 }
 // ===== Simple look (Dec 25, night, default). Styles: "Simple look" block at the end of styles.css.
-NL.sxHide = NL.hide.filter(id => id !== '94746844-85a6-4d63-afbb-f53f4169a794'); // Luxury shows below Premium. To hide a package on this look, add its id here.
+NL.sxHide = [...NL.hide]; // Dec 27: Luxury hidden for now (Chris may bring it back as a price anchor). To show it: NL.hide.filter(id => id !== '94746844-85a6-4d63-afbb-f53f4169a794')
 // Dec 26 (late): Social Media and Premium (Dec 27) have one checkbox inside the card, "Agent Highlight": it swaps to the version with the Agent Reel.
 const SX_VAR = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': '5d0329ed-0600-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc': '271ce816-0600-4ead-b063-d4ae920276bc' }, sxVarOf = id => SX_VAR[id] && svc(SX_VAR[id]) ? SX_VAR[id] : null;
 const sxAlc = () => !isLand() && !S.pkg && (S.nlTab === 'alc' || S.items.size > 0); // "À La Carte" is the picked card
