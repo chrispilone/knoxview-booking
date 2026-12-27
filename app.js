@@ -554,7 +554,7 @@ NL.landAdds = [NL.EXTRAS[1], NL.LREEL]; // Community Photos, Premium Reel
 // Line under the package name on its banner (Dec 16: package renamed Branding, then back to Social Media in booking_services)
 NL.sub = { // Dec 23: Social Media's 'Agent on Camera' line removed (it's now a paid add-on). Dec 18: subtle lines under Base, Pro, Premium
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Essential Listing Media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Enhanced Visibility and a Boost Online', '271ce816-6215-4ead-b063-d4ae920276bc': 'Maximum Exposure, Premium Marketing' };
-NL.badge = { '271ce816-6215-4ead-b063-d4ae920276bc': 'Recommended' };
+NL.badge = {}; // Dec 27: no badge. Was { '271ce816-6215-4ead-b063-d4ae920276bc': 'Recommended' } (Premium)
 NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
 // // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
 NL.EXTRAS.push(NL.TWI); // Dec 16: Twilight Photos is an add-on (with a package or Photography), no longer in À La Carte
