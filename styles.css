@@ -1643,7 +1643,7 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 @media(max-width:640px){.sxw{align-items:flex-end}.sxw-box{width:100%;border-radius:20px 20px 0 0;transform:translateY(100%);opacity:1}}
 @media(prefers-reduced-motion:reduce){.sxw-box,.sxw-bg{transition:none}}
 
-/* Social Media card's checkbox, "Feature the Agent" (Dec 26, late): opens inside the card once it's picked */
+/* Social Media card's checkbox, "Agent Highlight" (Dec 26, late): opens inside the card once it's picked */
 .sx-w{display:flex;flex-direction:column;border-radius:12px}
 .sx-w>.sx-p{flex:1}
 .sx-w.on{border:1px solid #3e5064;box-shadow:0 0 0 1px #3e5064,0 4px 14px rgba(62,80,100,.1);background:#fff}
