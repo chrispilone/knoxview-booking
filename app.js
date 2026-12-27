@@ -142,8 +142,8 @@ const svcPrice = s => +s.price + svcSizeFee(s) + (!S.pkg && /^photography$/i.tes
 // shown inside package prices: the package's own large-property fee, or the normal one
 const firstStep = () => +(homeTiers().find(o => +(o.fee || 0) > 0)?.fee || 0);
 // Fixed home-size fees for one package, one per home tier (smallest first). Must match PKG_SIZE_FEES in booking/index.ts.
-// Base (Nov 25, 2026): $295 under 3,000 · $325 3,000–5,000 · $350 5,000+.
-const PKG_SIZE_FEES = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 30, 55] };
+// Dec 26, 2026: Base $295 / $320 / $345 · Pro $445 / $470 / $495 · Premium $745 / $795 / $820. HQ's New order form has the same table.
+const PKG_SIZE_FEES = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 25, 50], '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [0, 25, 50], '271ce816-6215-4ead-b063-d4ae920276bc': [0, 50, 75] };
 const pkgLargeFee = p => p && PKG_SIZE_FEES[p.id] ? PKG_SIZE_FEES[p.id][1] : p && p.large_fee != null ? +p.large_fee : firstStep();
 // added to a package's price for the chosen size (a package's own large-property fee replaces the first step up; bigger homes add the difference)
 const sizeAdj = p => { const z = tierNow(), fee = +(z?.t?.fee || 0); if (!fee) return 0;
