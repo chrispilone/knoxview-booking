@@ -1656,3 +1656,9 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 @media(max-width:340px){.sx-g:has(.sx-w.on) .sx-p{min-height:136px}}
 .sx-g:has(.sx-w.on) .sx-w.on>.sx-p{min-height:0}
 @media(max-width:480px){.sx-w.on>.sx-a{margin:0 13px}}
+
+/* Crossed-out price beside each package price (Dec 27): what the same services cost one by one */
+.sx-m{white-space:nowrap}
+.sx-m s{margin-right:7px;font-weight:500;font-size:13px;color:#7a8592;text-decoration-thickness:1px}
+.sx-m s i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:360px){.sx-n{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.sx-n em{margin-left:0}}
