@@ -143,7 +143,7 @@ const svcPrice = s => +s.price + svcSizeFee(s) + (!S.pkg && /^photography$/i.tes
 const firstStep = () => +(homeTiers().find(o => +(o.fee || 0) > 0)?.fee || 0);
 // Fixed home-size fees for one package, one per home tier (smallest first). Must match PKG_SIZE_FEES in booking/index.ts.
 // Dec 26, 2026: Base $295 / $320 / $345 · Pro $445 / $470 / $495 · Premium $745 / $795 / $820. HQ's New order form has the same table.
-const PKG_SIZE_FEES = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 25, 50], '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [0, 25, 50], '271ce816-6215-4ead-b063-d4ae920276bc': [0, 50, 75] };
+const PKG_SIZE_FEES = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 25, 50], '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [0, 25, 50], '271ce816-6215-4ead-b063-d4ae920276bc': [0, 50, 75], '5d0329ed-225f-4ccf-aed9-8307780de1b4': [0, 25, 50], '5d0329ed-0600-4ccf-aed9-8307780de1b4': [0, 25, 50] };
 const pkgLargeFee = p => p && PKG_SIZE_FEES[p.id] ? PKG_SIZE_FEES[p.id][1] : p && p.large_fee != null ? +p.large_fee : firstStep();
 // added to a package's price for the chosen size (a package's own large-property fee replaces the first step up; bigger homes add the difference)
 const sizeAdj = p => { const z = tierNow(), fee = +(z?.t?.fee || 0); if (!fee) return 0;
@@ -672,18 +672,22 @@ function vChecks() {
     <h3 class="nr-k">Individual Services</h3><div class="nr-g">${ind.map(s => row(s, !!S.pkg)).join('')}</div></section>`;
 }
 // ===== Simple look (Dec 25, night, default). Styles: "Simple look" block at the end of styles.css.
-NL.sxHide = [...NL.hide.filter(id => id !== '94746844-85a6-4d63-afbb-f53f4169a794'), '5d0329ed-225f-4ccf-aed9-8307780de1b4']; // Dec 26: Luxury shows below Premium. To hide it again: drop the .filter(...). // Social Media package hidden: its reel is an add-on now. To bring it back: remove its id here.
+NL.sxHide = NL.hide.filter(id => id !== '94746844-85a6-4d63-afbb-f53f4169a794'); // Luxury shows below Premium. To hide a package on this look, add its id here.
+// Dec 26 (late): Social Media has one checkbox inside its card, "Feature the Agent": it swaps to the version with the Agent Reel.
+const SX_VAR = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': '5d0329ed-0600-4ccf-aed9-8307780de1b4' }, sxVarOf = id => SX_VAR[id] && svc(SX_VAR[id]) ? SX_VAR[id] : null;
 const sxAlc = () => !isLand() && !S.pkg && (S.nlTab === 'alc' || S.items.size > 0); // "À La Carte" is the picked card
 const sxPkgs = () => { const at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; }; return packages().filter(p => !NL.sxHide.includes(p.id)).sort((a, b) => at(a.id) - at(b.id) || a.sort_order - b.sort_order); };
 function sxOffer() { // services listed in step 4 for the current choice, in order
   if (isLand()) return S.pkg ? NL.landAdds : [];
   if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.LV, NL.AFR, NL.TWI] : [];
-  const reels = pkgCovers().has(NL.AFR) ? [] : [NL.SMR, NL.PAR]; // Premium and Luxury already have the Agent Reel
+  const reels = pkgCovers().has(NL.AFR) || pkgCovers().has(NL.SMR) ? [] : [NL.SMR, NL.PAR]; // Social Media, Premium and Luxury already have a reel
   return [...reels, ...NL.EXTRAS.filter(id => id !== NL.TWI), NL.TWI]; // Twilight Photos last
 }
 // "Everything in Base, plus a Zillow 3D Tour": built from the packages' own inclusions, so edits in HQ carry over
 // Dec 25 (late): short written descriptions, about the same length for every package. A package without one falls back to the built line.
 const SX_TEXT = {
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': () => `${photoCount()} photos, drone, 2D floor plan and a Social Media Reel.`,
+  '5d0329ed-0600-4ccf-aed9-8307780de1b4': () => `${photoCount()} photos, drone, 2D floor plan and an Agent Reel.`,
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': () => `${photoCount()} listing photos, drone photos and a 2D floor plan.`,
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': () => `${photoCount()} photos, drone, 2D floor plan and Zillow 3D Tour. Zillow Showcase Certified.`,
   '271ce816-6215-4ead-b063-d4ae920276bc': () => `${photoCount()} listing photos, drone photos, 2D floor plan, Zillow 3D Tour and an Agent Reel.`,
@@ -701,6 +705,7 @@ function sxLine(p, list) {
 // ===== Example window (Dec 26): tapping a service's name shows what it is, without checking it. Photos and videos load only when opened.
 // img = photo; video = Vimeo id (plays muted); tour = opens the 3D tour full size. fit: 'contain' for floor plans.
 const SX_INFO = {
+  '5d0329ed-0600-4ccf-aed9-8307780de1b4': { up: '5d0329ed-225f-4ccf-aed9-8307780de1b4', name: 'Feature the Agent', video: '1216825550', img: 'ex/premium/aerial-yard-lg', text: 'Your reel, with you featured in the home.', list: ['Made for Instagram, Facebook and TikTok', 'Edited to grab attention fast'] },
   [NL.SMR]: { video: '1229552456', img: 'ex/social/aerial-wide-lg', text: 'A vertical video of the home, made for social media.', list: ['Made for Instagram, Facebook and TikTok', 'Edited to grab attention fast'] },
   [NL.PAR]: { video: '1216825550', img: 'ex/premium/aerial-yard-lg', text: 'A vertical video of the home, with you featured.', list: ['Made for Instagram, Facebook and TikTok', 'Edited to grab attention fast'] },
   [NL.AFR]: { video: '1216825550', img: 'ex/premium/aerial-yard-lg', text: 'A vertical video of the home, with you featured.', list: ['Made for Instagram, Facebook and TikTok', 'Edited to grab attention fast'] },
@@ -732,16 +737,17 @@ function clipStart(f) { // talks to the Vimeo player: jump to the middle, show i
   };
   addEventListener('message', on);
 }
+const sxUp = id => { const p = svc(id), v = svc(SX_VAR[id]); return +v.price + sizeAdj(v) - +p.price - sizeAdj(p); }; // what the checkbox adds
 kv.info = id => {
   const s = svc(id), x = SX_INFO[id]; if (!s || !x) return;
-  infoBack = document.activeElement; const on = S.items.has(id);
+  infoBack = document.activeElement; const on = x.up ? S.pkg === id : S.items.has(id), nm = x.name || s.name, pr = x.up ? sxUp(x.up) : svcPrice(s); // up: a package's own upgrade
   const el = document.createElement('div'); el.className = 'sxw'; el.id = 'sxw';
   el.innerHTML = `<div class="sxw-bg" onclick="kv.infoClose()"></div><div class="sxw-box" role="dialog" aria-modal="true" aria-labelledby="sxwT">
     <button type="button" class="sxw-x" onclick="kv.infoClose()" aria-label="Close">&times;</button>
-    <div class="sxw-m${x.video ? ' v' : ''}${x.fit ? ' c' : ''}"><img src="/img/${x.img}.jpg" alt="Example of ${esc(s.name)}">${x.video ? `<iframe src="${VIMEO(x.video)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(s.name)} example"></iframe>` : ''}${x.tour ? `<button type="button" class="sxw-tour" onclick="kv.infoTour('${id}')">Open 3D Tour</button>` : ''}</div>
-    <div class="sxw-t"><div class="sxw-h"><h3 id="sxwT">${esc(s.name)}</h3><b>${money(svcPrice(s))}</b></div><p>${esc(x.text)}</p>
+    <div class="sxw-m${x.video ? ' v' : ''}${x.fit ? ' c' : ''}"><img src="/img/${x.img}.jpg" alt="Example of ${esc(nm)}">${x.video ? `<iframe src="${VIMEO(x.video)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(nm)} example"></iframe>` : ''}${x.tour ? `<button type="button" class="sxw-tour" onclick="kv.infoTour('${id}')">Open 3D Tour</button>` : ''}</div>
+    <div class="sxw-t"><div class="sxw-h"><h3 id="sxwT">${esc(nm)}</h3><b>${x.up ? '+' : ''}${money(pr)}</b></div><p>${esc(x.text)}</p>
       <ul>${x.list.map(l => `<li>${CHECK}${esc(l)}</li>`).join('')}</ul>
-      <button type="button" class="btn${on ? ' o' : ''}" onclick="kv.infoClose();kv.toggle('${id}')">${on ? 'Remove from Order' : 'Add to Order'}</button></div></div>`;
+      <button type="button" class="btn${on ? ' o' : ''}" onclick="kv.infoClose();${x.up ? `kv.sxVar('${x.up}')` : `kv.toggle('${id}')`}">${on ? 'Remove from Order' : 'Add to Order'}</button></div></div>`;
   const vid = el.querySelector('iframe'); if (vid) clipStart(vid); // listen before it loads
   document.body.appendChild(el); document.body.classList.add('lb-open'); requestAnimationFrame(() => el.classList.add('on')); el.querySelector('.sxw-x').focus({ preventScroll: true });
 };
@@ -757,12 +763,15 @@ function vSimple() {
       <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em>${esc(tag)}</em>` : ''}</span><span class="sx-m">${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
   const row = s => { const on = S.items.has(s.id), info = !isLand() && SX_INFO[s.id]; // listing media only; the name opens the example window; anywhere else on the row checks it
     return `<div class="sx-a${on ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.toggle('${s.id}')" aria-pressed="${on}" aria-label="${esc(s.name)}, ${money(svcPrice(s))}"></button><span class="sx-b">${CHECK}</span><span>${info ? `<button type="button" class="sx-i" onclick="kv.info('${s.id}')" aria-haspopup="dialog" aria-label="See an example: ${esc(s.name)}">${esc(s.name)}</button>` : esc(s.name)}</span><b>${money(svcPrice(s))}</b></div>`; };
+  const pcard = p => { const v = sxVarOf(p.id), onV = !!v && S.pkg === v, on = S.pkg === p.id || onV, q = onV ? svc(v) : p, c = card(p.id, p.name, money(+q.price + sizeAdj(q)), sxLine(q, list), on, NL.badge[p.id]);
+    return v ? `<div class="sx-w${on ? ' on' : ''}">${c}${on ? `<div class="sx-a${onV ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.sxVar('${p.id}')" aria-pressed="${onV}" aria-label="Feature the Agent, plus ${money(sxUp(p.id))}"></button><span class="sx-b">${CHECK}</span><span><button type="button" class="sx-i" onclick="kv.info('${v}')" aria-haspopup="dialog" aria-label="See an example: Feature the Agent">Feature the Agent</button></span><b>+${money(sxUp(p.id))}</b></div>` : ''}</div>` : c; };
   return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
-      <div class="sx-g">${list.map(p => card(p.id, p.name, money(+p.price + sizeAdj(p)), sxLine(p, list), S.pkg === p.id, NL.badge[p.id])).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
+      <div class="sx-g">${list.map(pcard).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
     ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;
 }
+kv.sxVar = id => { const v = sxVarOf(id); if (!v) return; S.pkg = S.pkg === v ? id : v; nlTidy(); cleanup(); render(); }; // the checkbox inside a package card
 kv.sxPick = (id, el) => { // one choice at a time; tapping the picked card again deselects it (Dec 26)
-  if (id === 'alc' ? sxAlc() : S.pkg === id) { // its add-ons or services go with it
+  if (id === 'alc' ? sxAlc() : S.pkg === id || (S.pkg && S.pkg === sxVarOf(id))) { // its add-ons or services go with it
     rowHold(el); S.pkg = null; S.nlTab = 'pkg'; S.items = new Set(); S.pastExtras = false; cleanup(); return render();
   }
   rowHold(el); S.pkg = id === 'alc' ? null : id; S.nlTab = id === 'alc' ? 'alc' : 'pkg'; S.pastExtras = false;
