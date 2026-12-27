@@ -681,7 +681,7 @@ const sxPkgs = () => { const at = id => { const i = NL.order.indexOf(id); return
 function sxOffer() { // services listed in step 4 for the current choice, in order
   if (isLand()) return S.pkg ? NL.landAdds : [];
   if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.LV, NL.AFR, NL.TWI] : [];
-  const reels = pkgCovers().has(NL.AFR) || pkgCovers().has(NL.SMR) ? [] : [NL.SMR, NL.PAR]; // Social Media, Premium and Luxury already have a reel
+  const reels = S.pkg === '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5' || pkgCovers().has(NL.AFR) || pkgCovers().has(NL.SMR) ? [] : [NL.SMR, NL.PAR]; // Dec 27: not on Base (the Social Media package is the video option); Social Media, Premium and Luxury already have a reel
   return [...reels, ...NL.EXTRAS.filter(id => id !== NL.TWI), NL.TWI]; // Twilight Photos last
 }
 // "Everything in Base, plus a Zillow 3D Tour": built from the packages' own inclusions, so edits in HQ carry over
