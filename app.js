@@ -135,8 +135,8 @@ const largeOn = () => { const z = tierNow(); return z?.kind === 'home' && z.idx 
 const largeVisible = () => largeEnabled() && inCart().size > 0;
 // À la carte price shown to the client: Photography adds the size tier's photo fee on a photos-only order
 // Fixed home-size fees for an à la carte service, one per home tier. Must match SVC_SIZE_FEES in booking/index.ts.
-// Matterport 3D Tour (Dec 4, 2026): $250 up to 3,500 · $300 3,500–5,000 · $350 5,000+.
-const SVC_SIZE_FEES = { '49a33ac7-237a-4183-8084-e1fcbac94adc': [0, 50, 100] };
+// Matterport 3D Tour (Dec 4, 2026): $250 up to 3,500 · $300 3,500–5,000 · $350 5,000+. 3D Floor Plan (Dec 28, 2026): $85 · $135 for 5,000+. HQ has the same table (BK_SVC_FEES).
+const SVC_SIZE_FEES = { '49a33ac7-237a-4183-8084-e1fcbac94adc': [0, 50, 100], 'ccbb8503-18b6-4f76-8193-5c7c056c97f0': [0, 0, 50] };
 const svcSizeFee = s => { const z = tierNow(), f = SVC_SIZE_FEES[s.id]; return f && z?.kind === 'home' ? +(f[z.idx] ?? f[f.length - 1]) : 0; };
 const svcPrice = s => +s.price + svcSizeFee(s) + (!S.pkg && /^photography$/i.test(s.name) ? +(tierNow()?.t?.photo_fee || 0) : 0);
 // shown inside package prices: the package's own large-property fee, or the normal one
