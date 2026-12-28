@@ -554,7 +554,7 @@ NL.landAdds = [NL.EXTRAS[1], NL.LREEL]; // Community Photos, Premium Reel
 // Line under the package name on its banner (Dec 16: package renamed Branding, then back to Social Media in booking_services)
 NL.sub = { // Dec 23: Social Media's 'Agent on Camera' line removed (it's now a paid add-on). Dec 18: subtle lines under Base, Pro, Premium
   '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Essential Listing Media', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Enhanced Visibility and a Boost Online', '271ce816-6215-4ead-b063-d4ae920276bc': 'Maximum Exposure, Premium Marketing' };
-NL.badge = {}; // Dec 27: no badge. Was { '271ce816-6215-4ead-b063-d4ae920276bc': 'Recommended' } (Premium)
+NL.badge = { '271ce816-6215-4ead-b063-d4ae920276bc': 'Agent Favorite' }; // Premium: heavier border + tag. Set to {} to remove both
 NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
 // // Media: À La Carte shows "Upgrade to Agent Feature Reel" in place of Agent Feature Reel
 NL.EXTRAS.push(NL.TWI); // Dec 16: Twilight Photos is an add-on (with a package or Photography), no longer in À La Carte
@@ -767,8 +767,8 @@ function vSimple() {
   // The crossed-out price: the same services at their Individual Services prices for this home size (a reel counts as the Listing Video). Listing packages only.
   const reg = p => { if (isLand()) return 0; const ids = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.EXTRAS[0]].filter(id => p.covers?.includes(id)).concat(p.covers?.includes(NL.SMR) ? NL.LV : []).map(svc);
     const t = ids.length > 1 && ids.every(Boolean) ? ids.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) + (SX_CINE[p.id] || 0) : 0; return t > +p.price + sizeAdj(p) ? t : 0; };
-  const card = (id, name, price, line, on, tag, was) => `<button type="button" class="sx-p${on ? ' on' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
-      <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em>${esc(tag)}</em>` : ''}</span><span class="sx-m">${was ? `<s><i>Separately </i>${money(was)}</s>` : ''}${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
+  const card = (id, name, price, line, on, tag, was) => `<button type="button" class="sx-p${on ? ' on' : ''}${tag ? ' best' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
+      <span class="sx-t"><span class="sx-n">${esc(name)}</span><span class="sx-m">${was ? `<s><i>Separately </i>${money(was)}</s>` : ''}${price}</span></span><span class="sx-l">${esc(line)}</span>${tag ? `<span class="sx-best">${esc(tag)}</span>` : ''}${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
   const row = s => { const on = S.items.has(s.id), info = !isLand() && SX_INFO[s.id]; // listing media only; the name opens the example window; anywhere else on the row checks it
     return `<div class="sx-a${on ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.toggle('${s.id}')" aria-pressed="${on}" aria-label="${esc(s.name)}, ${money(svcPrice(s))}"></button><span class="sx-b">${CHECK}</span><span>${info ? `<button type="button" class="sx-i" onclick="kv.info('${s.id}')" aria-haspopup="dialog" aria-label="See an example: ${esc(s.name)}">${esc(s.name)}</button>` : esc(s.name)}</span><b>${money(svcPrice(s))}</b></div>`; };
   const pcard = p => { const v = sxVarOf(p.id), onV = !!v && S.pkg === v, on = S.pkg === p.id || onV, q = onV ? svc(v) : p, c = card(p.id, p.name, money(+q.price + sizeAdj(q)), sxLine(q, list), on, NL.badge[p.id], reg(q));

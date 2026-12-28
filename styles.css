@@ -1662,3 +1662,9 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 .sx-m s{margin-right:7px;font-weight:500;font-size:13px;color:#7a8592;text-decoration-thickness:1px}
 .sx-m s i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:360px){.sx-n{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.sx-n em{margin-left:0}}
+/* Agent Favorite package: heavier border and a tag on the top edge (NL.badge in app.js) */
+.sx-p.best:not(.on){border-color:#3e5064;box-shadow:0 0 0 1px #3e5064}
+.sx-best{position:absolute;top:-10px;right:14px;padding:4px 10px;border-radius:20px;background:#3e5064;color:#fff;font:600 11px/1.1 var(--bf)}
+.sx-g:has(.sx-p.on) .sx-p.best:not(.on){border-color:#c3c9d0;box-shadow:none}
+.sx-g:has(.sx-p.on) .sx-p:not(.on) .sx-best{background:#dfe2e6;color:#56616f}
+.sx-p.on .sx-best{background:#e6eaee;color:#3e5064}
