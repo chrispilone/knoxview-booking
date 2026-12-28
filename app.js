@@ -143,7 +143,7 @@ const svcPrice = s => +s.price + svcSizeFee(s) + (!S.pkg && /^photography$/i.tes
 const firstStep = () => +(homeTiers().find(o => +(o.fee || 0) > 0)?.fee || 0);
 // Fixed home-size fees for one package, one per home tier (smallest first). Must match PKG_SIZE_FEES in booking/index.ts.
 // Dec 26, 2026: Base $295 / $320 / $345 · Pro $445 / $470 / $495 · Premium $745 / $795 / $820. HQ's New order form has the same table.
-const PKG_SIZE_FEES = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 50, 50], '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [0, 50, 50], '271ce816-6215-4ead-b063-d4ae920276bc': [0, 70, 70], '271ce816-0600-4ead-b063-d4ae920276bc': [0, 70, 70], '5d0329ed-225f-4ccf-aed9-8307780de1b4': [0, 50, 50], '5d0329ed-0600-4ccf-aed9-8307780de1b4': [0, 50, 50], '94746844-85a6-4d63-afbb-f53f4169a794': [0, 0, 75] };
+const PKG_SIZE_FEES = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 50, 50], '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [0, 50, 50], '271ce816-6215-4ead-b063-d4ae920276bc': [0, 70, 70], '271ce816-0600-4ead-b063-d4ae920276bc': [0, 70, 70], '5d0329ed-225f-4ccf-aed9-8307780de1b4': [0, 50, 50], '5d0329ed-0600-4ccf-aed9-8307780de1b4': [0, 50, 50], '94746844-85a6-4d63-afbb-f53f4169a794': [0, 70, 125] };
 const pkgLargeFee = p => p && PKG_SIZE_FEES[p.id] ? PKG_SIZE_FEES[p.id][1] : p && p.large_fee != null ? +p.large_fee : firstStep();
 // added to a package's price for the chosen size (a package's own large-property fee replaces the first step up; bigger homes add the difference)
 const sizeAdj = p => { const z = tierNow(), fee = +(z?.t?.fee || 0); if (!fee) return 0;
@@ -673,7 +673,7 @@ function vChecks() {
     <h3 class="nr-k">Individual Services</h3><div class="nr-g">${ind.map(s => row(s, !!S.pkg)).join('')}</div></section>`;
 }
 // ===== Simple look (Dec 25, night, default). Styles: "Simple look" block at the end of styles.css.
-NL.sxHide = [...NL.hide]; // Dec 27: Luxury hidden for now (Chris may bring it back as a price anchor). To show it: NL.hide.filter(id => id !== '94746844-85a6-4d63-afbb-f53f4169a794')
+NL.sxHide = NL.hide.filter(id => id !== '94746844-85a6-4d63-afbb-f53f4169a794'); // Dec 28: Luxury shows again, below Premium. To hide it: [...NL.hide]
 // Dec 26 (late): Social Media and Premium (Dec 27) have one checkbox inside the card, "Agent Highlight": it swaps to the version with the Agent Reel.
 const SX_VAR = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': '5d0329ed-0600-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc': '271ce816-0600-4ead-b063-d4ae920276bc' }, sxVarOf = id => SX_VAR[id] && svc(SX_VAR[id]) ? SX_VAR[id] : null;
 const sxAlc = () => !isLand() && !S.pkg && (S.nlTab === 'alc' || S.items.size > 0); // "À La Carte" is the picked card
@@ -682,7 +682,7 @@ function sxOffer() { // services listed in step 4 for the current choice, in ord
   if (isLand()) return S.pkg ? NL.landAdds : [];
   if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.LV, NL.AFR, NL.TWI] : [];
   const reels = []; // Dec 27: no reel add-ons on any package; Social Media and Premium are the video options. Was [NL.SMR, NL.PAR] on Base and Zillow 3D.
-  return [...reels, ...NL.EXTRAS.filter(id => id !== NL.TWI), NL.TWI]; // Twilight Photos last
+  return [...reels, ...NL.EXTRAS.filter(id => id !== NL.TWI), NL.TWI].filter(id => !pkgCovers().has(id)); // Twilight Photos last; nothing the package already includes (Luxury has the 3D Floor Plan)
 }
 // "Everything in Base, plus a Zillow 3D Tour": built from the packages' own inclusions, so edits in HQ carry over
 // Dec 25 (late): short written descriptions, about the same length for every package. A package without one falls back to the built line.
@@ -693,7 +693,7 @@ const SX_TEXT = {
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': () => `${photoCount()} photos, drone, 2D floor plan and Zillow 3D Tour. Zillow Showcase Certified.`,
   '271ce816-6215-4ead-b063-d4ae920276bc': () => `${photoCount()} photos, drone, 2D floor plan, Zillow 3D Tour and a Social Media Reel.`,
   '271ce816-0600-4ead-b063-d4ae920276bc': () => `${photoCount()} photos, drone, 2D floor plan, Zillow 3D Tour and an Agent Reel.`,
-  '94746844-85a6-4d63-afbb-f53f4169a794': () => `${photoCount()} photos, drone, floor plan, Zillow 3D Tour, Agent Reel and Cinematic Video.`,
+  '94746844-85a6-4d63-afbb-f53f4169a794': () => 'Everything in Premium, plus a Cinematic Video and 3D Floor Plan.',
   '3653dd3a-6659-4296-be2a-67e532dbf2a7': () => '10–15 ground and drone photos, 3 with property lines.',
   'a396a93f-1c81-47ff-9191-6516de25612d': () => '10–15 ground and drone photos, 3 with property lines, and an aerial video.',
 };
