@@ -693,7 +693,7 @@ const SX_TEXT = {
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': () => `${photoCount()} photos, drone, 2D floor plan and Zillow 3D Tour. Zillow Showcase Certified.`,
   '271ce816-6215-4ead-b063-d4ae920276bc': () => `${photoCount()} photos, drone, 2D floor plan, Zillow 3D Tour and a Social Media Reel.`,
   '271ce816-0600-4ead-b063-d4ae920276bc': () => `${photoCount()} photos, drone, 2D floor plan, Zillow 3D Tour and an Agent Reel.`,
-  '94746844-85a6-4d63-afbb-f53f4169a794': () => 'Everything in Premium, plus a Cinematic Video and 3D Floor Plan.',
+  '94746844-85a6-4d63-afbb-f53f4169a794': () => `${photoCount()} photos, drone, 3D floor plan, Zillow 3D Tour, Agent Reel and Cinematic Video.`,
   '3653dd3a-6659-4296-be2a-67e532dbf2a7': () => '10–15 ground and drone photos, 3 with property lines.',
   'a396a93f-1c81-47ff-9191-6516de25612d': () => '10–15 ground and drone photos, 3 with property lines, and an aerial video.',
 };
@@ -761,11 +761,12 @@ addEventListener('keydown', e => { // Esc closes; Tab stays inside the window
   const el = $('sxw'); if (!el) return; if (e.key === 'Escape') return kv.infoClose();
   if (e.key === 'Tab') { const f = [...el.querySelectorAll('button,iframe')], a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
 });
+const SX_CINE = { '94746844-85a6-4d63-afbb-f53f4169a794': 300 }; // Luxury's Cinematic Video on its own, for the crossed-out price: what Knox View charged for it in 2025. It isn't on the form as its own service
 function vSimple() {
   const list = sxPkgs(), alc = sxAlc(), offer = sxOffer().map(svc).filter(Boolean);
   // The crossed-out price: the same services at their Individual Services prices for this home size (a reel counts as the Listing Video). Listing packages only.
-  const reg = p => { if (isLand()) return 0; const ids = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR].filter(id => p.covers?.includes(id)).concat(p.covers?.includes(NL.SMR) ? NL.LV : []).map(svc);
-    const t = ids.length > 1 && ids.every(Boolean) ? ids.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) : 0; return t > +p.price + sizeAdj(p) ? t : 0; };
+  const reg = p => { if (isLand()) return 0; const ids = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.EXTRAS[0]].filter(id => p.covers?.includes(id)).concat(p.covers?.includes(NL.SMR) ? NL.LV : []).map(svc);
+    const t = ids.length > 1 && ids.every(Boolean) ? ids.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) + (SX_CINE[p.id] || 0) : 0; return t > +p.price + sizeAdj(p) ? t : 0; };
   const card = (id, name, price, line, on, tag, was) => `<button type="button" class="sx-p${on ? ' on' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
       <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em>${esc(tag)}</em>` : ''}</span><span class="sx-m">${was ? `<s><i>Separately </i>${money(was)}</s>` : ''}${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
   const row = s => { const on = S.items.has(s.id), info = !isLand() && SX_INFO[s.id]; // listing media only; the name opens the example window; anywhere else on the row checks it
