@@ -143,7 +143,7 @@ const svcPrice = s => +s.price + svcSizeFee(s) + (!S.pkg && /^photography$/i.tes
 const firstStep = () => +(homeTiers().find(o => +(o.fee || 0) > 0)?.fee || 0);
 // Fixed home-size fees for one package, one per home tier (smallest first). Must match PKG_SIZE_FEES in booking/index.ts.
 // Dec 26, 2026: Base $295 / $320 / $345 · Pro $445 / $470 / $495 · Premium $745 / $795 / $820. HQ's New order form has the same table.
-const PKG_SIZE_FEES = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 25, 50], '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [0, 25, 50], '271ce816-6215-4ead-b063-d4ae920276bc': [0, 25, 50], '271ce816-0600-4ead-b063-d4ae920276bc': [0, 25, 50], '5d0329ed-225f-4ccf-aed9-8307780de1b4': [0, 25, 50], '5d0329ed-0600-4ccf-aed9-8307780de1b4': [0, 25, 50] };
+const PKG_SIZE_FEES = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 50, 50], '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [0, 50, 50], '271ce816-6215-4ead-b063-d4ae920276bc': [0, 50, 50], '271ce816-0600-4ead-b063-d4ae920276bc': [0, 50, 50], '5d0329ed-225f-4ccf-aed9-8307780de1b4': [0, 50, 50], '5d0329ed-0600-4ccf-aed9-8307780de1b4': [0, 50, 50], '94746844-85a6-4d63-afbb-f53f4169a794': [0, 0, 75] };
 const pkgLargeFee = p => p && PKG_SIZE_FEES[p.id] ? PKG_SIZE_FEES[p.id][1] : p && p.large_fee != null ? +p.large_fee : firstStep();
 // added to a package's price for the chosen size (a package's own large-property fee replaces the first step up; bigger homes add the difference)
 const sizeAdj = p => { const z = tierNow(), fee = +(z?.t?.fee || 0); if (!fee) return 0;
@@ -560,7 +560,7 @@ NL.upFor = []; // Dec 8: was Media; Media now includes the Premium Reel
 NL.EXTRAS.push(NL.TWI); // Dec 16: Twilight Photos is an add-on (with a package or Photography), no longer in À La Carte
 NL.pkgOnly = [NL.UP, ...NL.EXTRAS, NL.LREEL, NL.CAM]; // Dec 16: Social Media Reel bookable on its own again (was in this list)
 // One reel per order: the two reels and the upgrade exclude each other
-NL.LV = '4d0a407c-cb2c-4940-af07-782e8e8c0c23'; // Dec 26: Listing Video $295, À La Carte only (the $195 Social Media Reel is a package add-on only)
+NL.LV = '4d0a407c-cb2c-4940-af07-782e8e8c0c23'; // sold on its own as "Social Media Reel", $275 (Dec 28; was Listing Video, $295). NL.SMR is the same reel inside packages
 NL.PAR = 'e2d445c1-32b5-45fa-964f-5f8ecf2f7f75'; // Dec 26: Premium Agent Reel $295, package add-on only (the $350 Agent Reel is sold on its own)
 NL.oneOf = [NL.SMR, NL.AFR, NL.UP, NL.PAR]; // Listing Video isn't here, so it can be booked together with the Agent Reel
 // Called after any change: drop what the picked package covers, package-only extras without a package, and extra reels
