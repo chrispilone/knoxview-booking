@@ -1665,3 +1665,13 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 /* Small starred tag beside a package name (NL.badge in app.js) */
 .sx-n em{background:#dfe6ee;color:#3e5064;font-weight:600;white-space:nowrap}
 .sx-n em svg{width:11px;height:11px;margin-right:4px;fill:currentColor;vertical-align:-1px}
+
+/* Order total that rolls like a wheel (Dec 28, roller() in app.js) */
+.rl{--rl-h:28px;position:relative;display:inline-block;vertical-align:top;font-variant-numeric:tabular-nums}
+.rl-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rl-b{display:flex;height:var(--rl-h);line-height:var(--rl-h);-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.rl-d,.rl-c{display:block;flex:none;height:var(--rl-h);overflow:hidden}
+.rl-d{width:1ch}
+.rl-d i{display:block;font-style:normal;will-change:transform}
+.rl-d i::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0";white-space:pre;display:block}
+.rl-c::before{content:attr(data-c)}

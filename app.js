@@ -2590,6 +2590,37 @@ function toastMsg(m) { let t = $('kvToast'); if (!t) { t = document.createElemen
   t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2600); }
 Object.assign(window.kv, { siteEdit, siteMove, siteAddFact, siteSave });
 
+/* Order total that rolls like a wheel when it changes (Dec 28). Each digit is a column of 0-9; only digits that change move:
+   up when the total goes up, down when it goes down. A second change mid-roll carries on from where the digits are.
+   The real text stays in .rl-t for screen readers. With Reduce Motion on, or on the first draw, it just shows the number. */
+const ROLL_MS = 550;
+function roller() {
+  const el = document.createElement('span'), txt = document.createElement('span'), box = document.createElement('span');
+  el.className = 'rl'; txt.className = 'rl-t'; box.className = 'rl-b'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<span class="rl-c" data-c="$"></span>'; el.append(txt, box);
+  const cols = new Map(); let cur = null, raf = 0; // key = the digit's place: 0 ones, 1 tens, -1 tenths; commas and the point sit on halves
+  const parse = t => { const m = new Map(), [w, f] = t.replace(/[^\d.]/g, '').split('.');
+    [...w].reverse().forEach((c, i) => { if (i && i % 3 === 0) m.set(i - .5, ','); m.set(i, +c); });
+    if (f) { m.set(-.5, '.'); [...f].forEach((c, i) => m.set(-1 - i, +c)); } return m; };
+  const draw = c => { if (c.dig) c.el.firstChild.style.transform = `translateY(calc(var(--rl-h) * ${-(((c.pos % 10) + 10) % 10).toFixed(3)}))`;
+    c.el.style.width = c.w >= 1 ? '' : `calc(${c.dig ? '1ch' : '.3em'} * ${c.w.toFixed(3)})`; c.el.style.opacity = c.w >= 1 ? '' : c.w.toFixed(3); };
+  const step = now => { let busy = false;
+    for (const [k, c] of cols) { const t = Math.min(1, Math.max(0, (now - c.t0) / ROLL_MS)), e = 1 - (1 - t) ** 4;
+      c.pos = c.p0 + (c.p1 - c.p0) * e; c.w = c.w0 + (c.w1 - c.w0) * e;
+      if (t < 1) busy = true; else if (!c.w1) { c.el.remove(); cols.delete(k); continue; } else if (c.dig) c.pos = c.p0 = c.p1 = ((c.p1 % 10) + 10) % 10;
+      draw(c); }
+    raf = busy ? requestAnimationFrame(step) : 0; };
+  return { el, set(t) {
+    if (t === txt.textContent) return;
+    const v = +t.replace(/[^\d.]/g, ''), dir = v >= cur ? 1 : -1, still = cur === null || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches, want = parse(t), now = performance.now();
+    cur = v; txt.textContent = t;
+    for (const [k, ch] of want) if (!cols.has(k)) { const dig = typeof ch === 'number', s = document.createElement('span'); s.className = dig ? 'rl-d' : 'rl-c'; if (dig) s.append(document.createElement('i')); else s.dataset.c = ch;
+      cols.set(k, { el: s, dig, pos: 0, w: 0 }); const next = [...cols.keys()].filter(x => x < k).sort((x, y) => y - x)[0]; box.insertBefore(s, next === undefined ? null : cols.get(next).el); }
+    for (const [k, c] of cols) { const on = want.has(k), d = c.dig ? (on ? want.get(k) : 0) : 0, p = ((c.pos % 10) + 10) % 10;
+      c.p0 = p; c.p1 = Math.abs(p - d) < .001 ? d : dir > 0 ? (d >= p ? d : d + 10) : (d <= p ? d : d - 10);
+      c.w0 = c.w; c.w1 = on ? 1 : 0; c.t0 = still ? -1e9 : now + Math.max(0, Math.floor(k)) * 45; }
+    cancelAnimationFrame(raf); step(now); } };
+}
+const barRoll = roller(), deskRoll = roller();
 function render() {
   document.body.classList.toggle('dlx', S.view === 'delivery');
   document.body.classList.toggle('rows', ROWS && S.view === 'book' && !isLand() && !isCustom() && !SIMPLE); // white page for the compact rows
@@ -2627,8 +2658,10 @@ function render() {
     if (!rowsPatch()) $('view').innerHTML = vOne();
   }
   $('sumDesk').innerHTML = vSummary(true);
+  const dt = $('sumDesk').querySelector('.tot span:last-child'), dv = dt.textContent; dt.textContent = ''; dt.append(deskRoll.el); deskRoll.set(dv);
   $('sumMob').innerHTML = vSummary(false);
-  $('barTot').textContent = money(total());
+  if (!barRoll.el.isConnected) $('barTot').replaceChildren(barRoll.el);
+  barRoll.set(money(total()));
   $('barSub').textContent = barSummary(); // Dec 8: short summary ("Premium + 2 add-ons"); was every line joined with " · "
   const nb = $('barNext');
   updBar();
