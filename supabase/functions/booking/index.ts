@@ -128,7 +128,7 @@ function sizeTier(settings: any, label?: string, adu?: boolean) {
 }
 // Fixed home-size fees for one package, one per home tier (smallest first). Must match PKG_SIZE_FEES in app.js.
 // Dec 26, 2026: Base $295 / $320 / $345 · Pro $445 / $470 / $495 · Premium $745 / $795 / $820. HQ's New order form has the same table.
-const PKG_SIZE_FEES: Record<string, number[]> = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 50, 50], '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [0, 50, 50], '271ce816-6215-4ead-b063-d4ae920276bc': [0, 70, 70], '271ce816-0600-4ead-b063-d4ae920276bc': [0, 70, 70], '5d0329ed-225f-4ccf-aed9-8307780de1b4': [0, 50, 50], '5d0329ed-0600-4ccf-aed9-8307780de1b4': [0, 50, 50], '94746844-85a6-4d63-afbb-f53f4169a794': [0, 70, 125] };
+const PKG_SIZE_FEES: Record<string, number[]> = { '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': [0, 50, 50], '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': [0, 50, 50], '271ce816-6215-4ead-b063-d4ae920276bc': [0, 70, 70], '271ce816-0600-4ead-b063-d4ae920276bc': [0, 70, 70], '5d0329ed-225f-4ccf-aed9-8307780de1b4': [0, 50, 50], '5d0329ed-0600-4ccf-aed9-8307780de1b4': [0, 50, 50], '94746844-85a6-4d63-afbb-f53f4169a794': [0, 0, 55] };
 // Fixed home-size fees for an à la carte service, one per home tier. Must match SVC_SIZE_FEES in app.js.
 // Matterport 3D Tour (Dec 4, 2026): $250 up to 3,500 · $300 3,500–5,000 · $350 5,000+.
 const SVC_SIZE_FEES: Record<string, number[]> = { '49a33ac7-237a-4183-8084-e1fcbac94adc': [0, 50, 100] };
