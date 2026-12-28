@@ -1662,6 +1662,6 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 .sx-m s{margin-right:7px;font-weight:500;font-size:13px;color:#7a8592;text-decoration-thickness:1px}
 .sx-m s i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:360px){.sx-n{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.sx-n em{margin-left:0}}
-/* Small tags beside package names (NL.badge in app.js): Agent Favorite is quiet, Zillow Showcase is Zillow blue */
-.sx-n em{background:#f1f3f5;color:#5d6b7a;font-weight:500;white-space:nowrap}
-.sx-n em.z{background:#006aff;color:#fff;font-weight:600}
+/* Small starred tag beside a package name (NL.badge in app.js) */
+.sx-n em{background:#dfe6ee;color:#3e5064;font-weight:600;white-space:nowrap}
+.sx-n em svg{width:11px;height:11px;margin-right:4px;fill:currentColor;vertical-align:-1px}
