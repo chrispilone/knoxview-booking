@@ -741,6 +741,7 @@ function clipStart(f) { // talks to the Vimeo player: jump to the middle, show i
   addEventListener('message', on);
 }
 const sxUp = id => { const p = svc(id), v = svc(SX_VAR[id]); return +v.price + sizeAdj(v) - +p.price - sizeAdj(p); }; // what the checkbox adds
+const sxUpText = id => sxUp(id) > 0 ? '+' + money(sxUp(id)) : 'Free'; // both rows at the same price = a free option (Premium, Dec 28)
 kv.info = id => {
   const s = svc(id), x = SX_INFO[id]; if (!s || !x) return;
   infoBack = document.activeElement; const on = x.up ? S.pkg === id : S.items.has(id), nm = x.name || s.name, pr = x.up ? sxUp(x.up) : svcPrice(s); // up: a package's own upgrade
@@ -748,7 +749,7 @@ kv.info = id => {
   el.innerHTML = `<div class="sxw-bg" onclick="kv.infoClose()"></div><div class="sxw-box" role="dialog" aria-modal="true" aria-labelledby="sxwT">
     <button type="button" class="sxw-x" onclick="kv.infoClose()" aria-label="Close">&times;</button>
     <div class="sxw-m${x.video ? ' v' : ''}${x.fit ? ' c' : ''}"><img src="/img/${x.img}.jpg" alt="Example of ${esc(nm)}">${x.video ? `<iframe src="${VIMEO(x.video)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(nm)} example"></iframe>` : ''}${x.tour ? `<button type="button" class="sxw-tour" onclick="kv.infoTour('${id}')">Open 3D Tour</button>` : ''}</div>
-    <div class="sxw-t"><div class="sxw-h"><h3 id="sxwT">${esc(nm)}</h3><b>${x.up ? '+' : ''}${money(pr)}</b></div><p>${esc(x.text)}</p>
+    <div class="sxw-t"><div class="sxw-h"><h3 id="sxwT">${esc(nm)}</h3><b>${x.up ? sxUpText(x.up) : money(pr)}</b></div><p>${esc(x.text)}</p>
       <ul>${x.list.map(l => `<li>${CHECK}${esc(l)}</li>`).join('')}</ul>
       <button type="button" class="btn${on ? ' o' : ''}" onclick="kv.infoClose();${x.up ? `kv.sxVar('${x.up}')` : `kv.toggle('${id}')`}">${on ? 'Remove from Order' : 'Add to Order'}</button></div></div>`;
   const vid = el.querySelector('iframe'); if (vid) clipStart(vid); // listen before it loads
@@ -770,7 +771,7 @@ function vSimple() {
   const row = s => { const on = S.items.has(s.id), info = !isLand() && SX_INFO[s.id]; // listing media only; the name opens the example window; anywhere else on the row checks it
     return `<div class="sx-a${on ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.toggle('${s.id}')" aria-pressed="${on}" aria-label="${esc(s.name)}, ${money(svcPrice(s))}"></button><span class="sx-b">${CHECK}</span><span>${info ? `<button type="button" class="sx-i" onclick="kv.info('${s.id}')" aria-haspopup="dialog" aria-label="See an example: ${esc(s.name)}">${esc(s.name)}</button>` : esc(s.name)}</span><b>${money(svcPrice(s))}</b></div>`; };
   const pcard = p => { const v = sxVarOf(p.id), onV = !!v && S.pkg === v, on = S.pkg === p.id || onV, q = onV ? svc(v) : p, c = card(p.id, p.name, money(+q.price + sizeAdj(q)), sxLine(q, list), on, NL.badge[p.id], reg(q));
-    return v ? `<div class="sx-w${on ? ' on' : ''}">${c}${on ? `<div class="sx-a${onV ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.sxVar('${p.id}')" aria-pressed="${onV}" aria-label="Agent Highlight, plus ${money(sxUp(p.id))}"></button><span class="sx-b">${CHECK}</span><span><button type="button" class="sx-i" onclick="kv.info('${v}')" aria-haspopup="dialog" aria-label="See an example: Agent Highlight">Agent Highlight</button></span><b>+${money(sxUp(p.id))}</b></div>` : ''}</div>` : c; };
+    return v ? `<div class="sx-w${on ? ' on' : ''}">${c}${on ? `<div class="sx-a${onV ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.sxVar('${p.id}')" aria-pressed="${onV}" aria-label="Agent Highlight, ${sxUpText(p.id)}"></button><span class="sx-b">${CHECK}</span><span><button type="button" class="sx-i" onclick="kv.info('${v}')" aria-haspopup="dialog" aria-label="See an example: Agent Highlight">Agent Highlight</button></span><b>${sxUpText(p.id)}</b></div>` : ''}</div>` : c; };
   return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
       <div class="sx-g">${list.map(pcard).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
     ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;
