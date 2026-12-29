@@ -452,7 +452,7 @@ const TOUR_ZILLOW = 'https://www.zillow.com/view-imx/b55c2ba6-cc6e-47b1-8e2c-6f3
 const TOUR_PREMIUM = 'https://www.zillow.com/view-imx/387714a0-c187-4298-bad5-51082b18bd8f?setAttribution=mls&wl=true&initialViewType=pano';
 const VIMEO = id => `https://player.vimeo.com/video/${id}?autoplay=1&muted=1&playsinline=1&loop=1&title=0&byline=0&portrait=0&dnt=1`;
 const EX = {
-  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': { dir: 'essentials', imgs: [['front','Photos'],['kitchen','Photos'],['living','Photos'],['primary','Photos'],['twilight','Virtual Twilight'],['floorplan','2D Floor Plan']] },
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': { dir: 'essentials', imgs: [['front','Photos'],['kitchen','Photos'],['living','Photos'],['primary','Photos'],['aerial-house','Drone Photos'],['aerial-wide','Drone Photos'],['twilight','Virtual Twilight'],['floorplan','2D Floor Plan']] },
   '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': { dir: 'zillow', leads: [['living', 'Zillow 3D Tour', 'tour', TOUR_ZILLOW]], imgs: [['front-angle','Photos'],['kitchen-living','Photos'],['primary','Photos'],['aerial-pin','Drone Photos'],['aerial-street','Drone Photos'],['twilight','Virtual Twilight'],['floorplan','2D Floor Plan']] },
   '5d0329ed-225f-4ccf-aed9-8307780de1b4': { dir: 'social', leads: [['aerial-wide', 'Social Media Video', 'video', '1229552456']], imgs: [['front-yard','Photos'],['kitchen','Photos'],['living','Photos'],['bedroom','Photos'],['aerial-pin','Drone Photos'],['twilight','Virtual Twilight'],['floorplan','2D Floor Plan']] },
   '271ce816-6215-4ead-b063-d4ae920276bc': { dir: 'premium', leads: [['aerial-yard', 'Premium Video', 'video', '1216825550'], ['living', 'Zillow 3D Tour', 'tour', TOUR_PREMIUM]], imgs: [['front','Photos'],['kitchen-island','Photos'],['primary','Photos'],['aerial-pin','Drone Photos'],['twilight','Virtual Twilight'],['floorplan','2D Floor Plan']] },
@@ -481,7 +481,8 @@ function lbOpen(html, cls) {
   requestAnimationFrame(() => el.classList.add('on'));
 }
 function lbClose(now) {
-  const el = LB.el; if (!el) return; LB.el = null; document.body.classList.remove('lb-open');
+  const el = LB.el; if (!el) return; LB.el = null; if (!$('sxw')) document.body.classList.remove('lb-open'); // a package example may still be open underneath
+ 
   if (now === true) return el.remove();
   el.classList.remove('on'); setTimeout(() => el.remove(), 220);
 }
@@ -503,7 +504,7 @@ function lbMedia(id, k) {
   if (kind === 'video') lbOpen(`<div class="lb-vid"><iframe src="${VIMEO(ref)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(cap)}"></iframe></div><div class="lb-cap">${esc(cap)} · tap the speaker for sound</div>`, 'video');
   else lbOpen(`<div class="lb-tour"><iframe src="${ref}" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowfullscreen title="${esc(cap)}"></iframe></div><div class="lb-cap">${esc(cap)} · drag to look around, tap the circles to move</div>`, 'tour');
 }
-document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 'Escape') lbClose(); if (ev.key === 'ArrowRight') lbStep(1); if (ev.key === 'ArrowLeft') lbStep(-1); });
+document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 'Escape') { ev.stopPropagation(); return lbClose(); } if (ev.key === 'ArrowRight') lbStep(1); if (ev.key === 'ArrowLeft') lbStep(-1); });
 // ===== Package-card layout (Dec 5, 2026), modeled on a competitor's order form (cape cod real estate media).
 // Default order form, Listing Media and Land Media (custom pages and STR keep the layout below). To undo: make isNL() return false.
 // One compact card per package: photo collage (img/svc), name, price with the "reg." booked-separately price, size line,
@@ -759,17 +760,70 @@ kv.info = id => {
 kv.infoClose = () => { const el = $('sxw'); if (!el) return; el.removeAttribute('id'); el.classList.remove('on'); document.body.classList.remove('lb-open'); setTimeout(() => el.remove(), 220); if (infoBack?.isConnected) infoBack.focus({ preventScroll: true }); };
 kv.infoTour = id => { kv.infoClose(); lbOpen(`<div class="lb-tour"><iframe src="${SX_INFO[id].tour}" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowfullscreen title="3D tour example"></iframe></div>`, 'tour'); };
 addEventListener('keydown', e => { // Esc closes; Tab stays inside the window
-  const el = $('sxw'); if (!el) return; if (e.key === 'Escape') return kv.infoClose();
+  const el = $('sxw'); if (!el || LB.el) return; if (e.key === 'Escape') return kv.infoClose();
+  if (el.go && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); return el.go(e.key === 'ArrowRight' ? 1 : -1); }
   if (e.key === 'Tab') { const f = [...el.querySelectorAll('button,iframe')], a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
 });
+// ===== Package examples (Dec 29): tapping a package's name opens a swipeable gallery from EX, with what makes the package different first. Name and price only (Chris's choice).
+// Phones: swipe sideways, swipe down or X to close. Desktop: arrows, arrow keys, trackpad. Photos and the video load as they come near.
+const SX_SOON = new Set(['94746844-85a6-4d63-afbb-f53f4169a794']); // Luxury: "Example coming soon". Add it to EX and take it out of here once there is media
+const sxHasEx = id => !isLand() && (!!EX[id] || SX_SOON.has(id));
+kv.pkgInfo = id => {
+  const p = svc(id), v = SX_VAR[id], q = v && S.pkg === v ? svc(v) : p, e = SX_SOON.has(id) ? null : EX[id]; if (!p || $('sxw')) return;
+  infoBack = document.activeElement;
+  const src = n => `/img/ex/${e.dir}/${n}-lg.jpg`, still = (n, cap) => `<img data-src="${src(n)}" alt="${esc(cap)}" draggable="false">`;
+  const slides = !e ? [] : [...(e.leads || []).map(([n, cap, kind, ref]) => kind === 'video'
+    ? `<div class="sxg-s v">${still(n, cap)}<iframe data-src="${VIMEO(ref)}" allow="autoplay; fullscreen; picture-in-picture" tabindex="-1" title="${esc(cap)} example"></iframe><button type="button" class="sxg-b snd" aria-pressed="false">Sound On</button></div>`
+    : `<div class="sxg-s">${still(n, cap)}<button type="button" class="sxg-b" data-tour="${esc(ref)}">Open 3D Tour</button></div>`),
+    ...e.imgs.map(([n, cap]) => `<div class="sxg-s${/floor/i.test(cap) ? ' fp' : ''}">${still(n, cap)}</div>`)];
+  const el = document.createElement('div'); el.className = 'sxw g'; el.id = 'sxw';
+  el.innerHTML = `<div class="sxw-bg" onclick="kv.infoClose()"></div><div class="sxw-box" role="dialog" aria-modal="true" aria-labelledby="sxwT">
+    <button type="button" class="sxw-x" onclick="kv.infoClose()" aria-label="Close">&times;</button>
+    ${e ? `<div class="sxg${slides.some(x => x.includes('<iframe')) ? ' tall' : ''}"><div class="sxg-r">${slides.join('')}</div><button type="button" class="sxg-n prev" aria-label="Previous">&#8249;</button><button type="button" class="sxg-n next" aria-label="Next">&#8250;</button></div>
+    <div class="sxg-d" aria-hidden="true">${slides.map(() => '<i></i>').join('')}</div>` : '<div class="sxg none">Example coming soon</div>'}
+    <div class="sxw-t"><div class="sxw-h"><h3 id="sxwT">${esc(p.name)}</h3><b>${money(+q.price + sizeAdj(q))}</b></div></div></div>`;
+  document.body.appendChild(el); document.body.classList.add('lb-open'); requestAnimationFrame(() => el.classList.add('on')); el.querySelector('.sxw-x').focus({ preventScroll: true });
+  sheetDrag(el); if (!e) return;
+  const strip = el.querySelector('.sxg-r'), all = [...strip.children], dots = [...el.querySelectorAll('.sxg-d i')], [prev, next] = el.querySelectorAll('.sxg-n'); let at = -1;
+  const tell = (f, method, value) => f.contentWindow?.postMessage(JSON.stringify({ method, value }), 'https://player.vimeo.com');
+  const show = i => {
+    if (i === at) return; at = i;
+    dots.forEach((d, k) => d.classList.toggle('on', k === i)); prev.disabled = i === 0; next.disabled = i === all.length - 1;
+    all.forEach((s, k) => {
+      const m = s.querySelector('img'), f = s.querySelector('iframe'); if (Math.abs(k - i) < 3 && m.dataset.src) { m.src = m.dataset.src; s.style.setProperty('--bg', `url('${m.dataset.src}')`); delete m.dataset.src; }
+      if (!f) return; if (k !== i) return f.src && tell(f, 'pause'); // the video only plays while it's the slide on screen
+      if (f.dataset.src) { clipStart(f); f.src = f.dataset.src; delete f.dataset.src; } else tell(f, 'play');
+    });
+  };
+  el.go = d => strip.scrollTo({ left: Math.max(0, Math.min(all.length - 1, at + d)) * strip.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  strip.addEventListener('scroll', () => show(Math.round(strip.scrollLeft / strip.clientWidth)), { passive: true });
+  prev.onclick = () => el.go(-1); next.onclick = () => el.go(1);
+  strip.addEventListener('click', ev => {
+    const b = ev.target.closest('.sxg-b'); if (!b) return;
+    if (b.dataset.tour) return lbOpen(`<div class="lb-tour"><iframe src="${esc(b.dataset.tour)}" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowfullscreen title="3D tour example"></iframe></div>`, 'tour'); // closing the tour comes back to the gallery
+    const on = b.getAttribute('aria-pressed') !== 'true', f = b.parentElement.querySelector('iframe'); tell(f, 'setMuted', !on); tell(f, 'setVolume', on ? 1 : 0); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Sound Off' : 'Sound On';
+  });
+  show(0);
+};
+function sheetDrag(el) { // phones: pull the sheet down to close it
+  const box = el.querySelector('.sxw-box'); let x = 0, y = 0, d = 0, way = '';
+  box.addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; d = 0; way = e.touches.length > 1 || innerWidth > 640 ? 'no' : ''; }, { passive: true });
+  box.addEventListener('touchmove', e => {
+    const dx = e.touches[0].clientX - x, dy = e.touches[0].clientY - y; if (!way && Math.hypot(dx, dy) > 8) way = dy > Math.abs(dx) ? 'down' : 'no';
+    if (way === 'down') { d = Math.max(0, dy); box.style.transition = 'none'; box.style.transform = `translateY(${d}px)`; }
+  }, { passive: true });
+  const end = () => { if (way !== 'down') return; way = 'no'; box.style.transition = ''; box.style.transform = ''; if (d > 90) kv.infoClose(); };
+  box.addEventListener('touchend', end); box.addEventListener('touchcancel', () => { d = 0; end(); });
+}
 const SX_CINE = { '94746844-85a6-4d63-afbb-f53f4169a794': 300 }; // Luxury's Cinematic Video on its own, for the crossed-out price: what Knox View charged for it in 2025. It isn't on the form as its own service
 function vSimple() {
   const list = sxPkgs(), alc = sxAlc(), offer = sxOffer().map(svc).filter(Boolean);
   // The crossed-out price: the same services at their Individual Services prices for this home size (a reel counts as the Listing Video). Listing packages only.
   const reg = p => { if (isLand()) return 0; const ids = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.EXTRAS[0]].filter(id => p.covers?.includes(id)).concat(p.covers?.includes(NL.SMR) ? NL.LV : []).map(svc);
     const t = ids.length > 1 && ids.every(Boolean) ? ids.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) + (SX_CINE[p.id] || 0) : 0; return t > +p.price + sizeAdj(p) ? t : 0; };
-  const card = (id, name, price, line, on, tag, was) => `<button type="button" class="sx-p${on ? ' on' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
-      <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z"/></svg>${esc(tag)}</em>` : ''}</span><span class="sx-m">${was ? `<s><i>Separately </i>${money(was)}</s>` : ''}${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
+  const card = (id, name, price, line, on, tag, was) => { const ex = sxHasEx(id), pick = `onclick="kv.sxPick('${id}',this)" aria-pressed="${on}"`; // with an example, the name is a link and the rest of the card picks the package
+    return `<${ex ? 'div' : `button type="button" ${pick}`} class="sx-p${on ? ' on' : ''}${ex ? ' x' : ''}">${ex ? `<button type="button" class="sx-hit" ${pick} aria-label="${esc(`${name}, ${price}. ${line}`)}"></button>` : ''}
+      <span class="sx-t"><span class="sx-n">${ex ? `<button type="button" class="sx-i" onclick="kv.pkgInfo('${id}')" aria-haspopup="dialog" aria-label="See an example: ${esc(name)}">${esc(name)}${SX_ARROW}</button>` : esc(name)}${tag ? `<em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z"/></svg>${esc(tag)}</em>` : ''}</span><span class="sx-m">${was ? `<s><i>Separately </i>${money(was)}</s>` : ''}${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</${ex ? 'div' : 'button'}>`; };
   const row = s => { const on = S.items.has(s.id), info = !isLand() && SX_INFO[s.id]; // listing media only; the name opens the example window; anywhere else on the row checks it
     return `<div class="sx-a${on ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.toggle('${s.id}')" aria-pressed="${on}" aria-label="${esc(s.name)}, ${money(svcPrice(s))}"></button><span class="sx-b">${CHECK}</span><span>${info ? `<button type="button" class="sx-i" onclick="kv.info('${s.id}')" aria-haspopup="dialog" aria-label="See an example: ${esc(s.name)}">${esc(s.name)}${SX_ARROW}</button>` : esc(s.name)}</span><b>${money(svcPrice(s))}</b></div>`; };
   const pcard = p => { const v = sxVarOf(p.id), onV = !!v && S.pkg === v, on = S.pkg === p.id || onV, q = onV ? svc(v) : p, c = card(p.id, p.name, money(+q.price + sizeAdj(q)), sxLine(q, list), on, NL.badge[p.id], reg(q));
