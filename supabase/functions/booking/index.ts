@@ -666,9 +666,6 @@ async function handle(req: Request) {
       if (!agent) return json(req, { agent: null, bookings: [], listings: [] });
       const { data: bks } = await admin.from('bookings').select('id, number, order_no, status, address, unit, city, state, zip, media_title, items, total, paid, paid_at, payment_status, payment_option, shoot_start, project_ids, cover_url, created_at, photos_url, photo_files, floorplan_files, videos, tour_url, floorplan_url, website_url, media_files, require_payment, invoice, site_slug, websites_enabled, site_views, kind, session_type, source, media_store, media_counts')
         .eq('agent_id', agent.id).neq('status', 'cancelled').order('shoot_start', { ascending: false }).limit(200);
-      // deliveries made outside the portal (HQ / Spiro era) for this client, not tied to a portal booking
-      const { data: own } = await admin.from('projects').select('id, name, address, city, media, status, dropbox_url, vimeo_url, delivered_at, created_at, parent_project_id')
-        .eq('agent_id', agent.id).neq('status', 'archived').order('created_at', { ascending: false }).limit(300);
       const pids = [...new Set((bks ?? []).flatMap(b => b.project_ids ?? []))];
       const { data: linked } = pids.length ? await admin.from('projects').select('id, name, media, status, dropbox_url, vimeo_url, delivered_at').in('id', pids) : { data: [] };
       const pmap = new Map((linked ?? []).map(p => [p.id, p]));
@@ -685,20 +682,12 @@ async function handle(req: Request) {
         if (mc ? mc.photo > 0 : b.photos_url || ((b.photo_files as any[]) ?? []).length || ((b.media_files as any[]) ?? []).some(f => (f?.kind || 'photo') === 'photo')) media.push({ name: 'Photos', media: 'photo', delivered: true, deliveredAt: null, dropbox: b.paid || b.require_payment === false ? 'delivery' : null, vimeo: null });
         for (const v of ((b.videos as any[]) ?? []).filter(v => v?.url)) media.push({ name: v.label || 'Video', media: 'video', delivered: true, deliveredAt: null, dropbox: null, vimeo: b.paid || b.require_payment === false ? 'delivery' : null });
         const extras = !!(b.tour_url || mc?.floorplan || mc?.file || b.floorplan_url || ((b.floorplan_files as any[]) ?? []).length || (b.site_slug && b.websites_enabled !== false));
-        const out = { ...b, project_ids: undefined, photos_url: undefined, photo_files: undefined, floorplan_files: undefined, videos: undefined, tour_url: undefined, floorplan_url: undefined, website_url: undefined, media_files: undefined, source: undefined, media_store: undefined, media_counts: undefined, nopay: oldUnpaid(b), media, hasDelivery: media.some((m: any) => m.delivered) || extras };
+        const out = { ...b, project_ids: undefined, photos_url: undefined, photo_files: undefined, floorplan_files: undefined, videos: undefined, tour_url: undefined, floorplan_url: undefined, website_url: undefined, media_files: undefined, source: undefined, media_store: undefined, media_counts: undefined, nopay: oldUnpaid(b), nomedia: b.source === 'spiro' && !media.length && !(b.tour_url || mc?.floorplan || mc?.file || b.floorplan_url || ((b.floorplan_files as any[]) ?? []).length), media, hasDelivery: media.some((m: any) => m.delivered) || extras };
         return { ...out, require_payment: undefined, locked: out.hasDelivery && !b.paid && b.require_payment !== false };
       });
-      // group outside deliveries by address into one listing each
-      const groups = new Map<string, any>();
-      for (const p of (own ?? []).filter(p => !pids.includes(p.id))) {
-        const key = (p.address || p.name || p.id).trim().toLowerCase();
-        const g = groups.get(key) ?? { id: 'p-' + p.id, address: p.address || p.name, city: p.city, date: p.delivered_at || p.created_at, media: [] };
-        const delivered = p.status === 'delivered';
-        g.media.push({ name: p.name, media: p.media, delivered, deliveredAt: p.delivered_at, dropbox: delivered && p.dropbox_url ? 'delivery' : null, vimeo: delivered && p.vimeo_url ? 'delivery' : null });
-        if ((p.delivered_at || p.created_at) > g.date) g.date = p.delivered_at || p.created_at;
-        groups.set(key, g);
-      }
-      return json(req, { agent, bookings, listings: [...groups.values()] });
+      // Dec 29: only orders are listings. HQ's project tracker rows (projects without an order) used to be added here as extra
+      // cards, which repeated the imported orders without a photo. Their old #delivery/p-<id> links still open.
+      return json(req, { agent, bookings, listings: [] });
     }
 
     if (action === 'profile') { // client updates their own contact details (email is their sign-in, so it isn't changed here)
