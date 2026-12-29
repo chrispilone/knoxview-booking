@@ -773,7 +773,7 @@ kv.pkgInfo = id => {
   infoBack = document.activeElement;
   const src = n => `/img/ex/${e.dir}/${n}-lg.jpg`, still = (n, cap) => `<img data-src="${src(n)}" alt="${esc(cap)}" draggable="false">`;
   const slides = !e ? [] : [...(e.leads || []).map(([n, cap, kind, ref]) => kind === 'video'
-    ? `<div class="sxg-s v">${still(n, cap)}<iframe data-src="${VIMEO(ref)}" allow="autoplay; fullscreen; picture-in-picture" tabindex="-1" title="${esc(cap)} example"></iframe><button type="button" class="sxg-b snd" aria-pressed="false">Sound On</button></div>`
+    ? `<div class="sxg-s v">${still(n, cap)}<iframe data-src="${VIMEO(ref)}&controls=0&unmute_button=0" allow="autoplay; fullscreen; picture-in-picture" tabindex="-1" title="${esc(cap)} example"></iframe><button type="button" class="sxg-b snd" aria-pressed="false">Sound On</button></div>`
     : `<div class="sxg-s">${still(n, cap)}<button type="button" class="sxg-b" data-tour="${esc(ref)}">Open 3D Tour</button></div>`),
     ...e.imgs.map(([n, cap]) => `<div class="sxg-s${/floor/i.test(cap) ? ' fp' : ''}">${still(n, cap)}</div>`)];
   const el = document.createElement('div'); el.className = 'sxw g'; el.id = 'sxw';
