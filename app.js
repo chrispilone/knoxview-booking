@@ -697,6 +697,14 @@ const SX_TEXT = {
   '3653dd3a-6659-4296-be2a-67e532dbf2a7': () => '10–15 ground and drone photos, 3 with property lines.',
   'a396a93f-1c81-47ff-9191-6516de25612d': () => '10–15 ground and drone photos, 3 with property lines, and an aerial video.',
 };
+// Dec 29: closed listing cards show only this short line; the full description (SX_TEXT) opens inside the card once it's picked. A package without one shows the full description all the time (land).
+const SX_SHORT = {
+  '97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5': 'Interior, exterior and drone photos',
+  '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d': 'Photos plus a Zillow 3D Tour',
+  '5d0329ed-225f-4ccf-aed9-8307780de1b4': 'Photos plus a reel for social media',
+  '271ce816-6215-4ead-b063-d4ae920276bc': 'Photos plus a reel and a Zillow 3D Tour',
+  '94746844-85a6-4d63-afbb-f53f4169a794': 'Photos, reel, 3D tour and a Cinematic Video',
+};
 function sxLine(p, list) {
   if (SX_TEXT[p.id]) return SX_TEXT[p.id]();
   const short = i => incLabel(i).replace(/ Listing Photos$/, ' Photos').replace(/^Drone Photos$/, 'Drone'), inc = p.includes || [], prev = list.slice(0, list.indexOf(p)).reverse().find(q => q.includes?.length && q.includes.every(i => inc.includes(i)));
@@ -768,13 +776,13 @@ function vSimple() {
   const reg = p => { if (isLand()) return 0; const ids = [NL.PHOTO, NL.DRONE, NL.ZIL, NL.AFR, NL.EXTRAS[0]].filter(id => p.covers?.includes(id)).concat(p.covers?.includes(NL.SMR) ? NL.LV : []).map(svc);
     const t = ids.length > 1 && ids.every(Boolean) ? ids.reduce((a, x) => a + +x.price + svcSizeFee(x), 0) + +(tierNow()?.t?.photo_fee || 0) + (SX_CINE[p.id] || 0) : 0; return t > +p.price + sizeAdj(p) ? t : 0; };
   const card = (id, name, price, line, on, tag, was) => `<button type="button" class="sx-p${on ? ' on' : ''}" onclick="kv.sxPick('${id}',this)" aria-pressed="${on}">
-      <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z"/></svg>${esc(tag)}</em>` : ''}</span><span class="sx-m">${was ? `<s><i>Separately </i>${money(was)}</s>` : ''}${price}</span></span><span class="sx-l">${esc(line)}</span>${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
+      <span class="sx-t"><span class="sx-n">${esc(name)}${tag ? `<em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z"/></svg>${esc(tag)}</em>` : ''}</span><span class="sx-m">${was ? `<s><i>Separately </i>${money(was)}</s>` : ''}${price}</span></span><span class="sx-l">${esc(SX_SHORT[id] || line)}</span>${SX_SHORT[id] ? `<span class="sx-d"><span><span>${esc(line)}</span></span></span>` : ''}${on ? '<span class="sx-on">Selected</span>' : ''}</button>`;
   const row = s => { const on = S.items.has(s.id), info = !isLand() && SX_INFO[s.id]; // listing media only; the name opens the example window; anywhere else on the row checks it
     return `<div class="sx-a${on ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.toggle('${s.id}')" aria-pressed="${on}" aria-label="${esc(s.name)}, ${money(svcPrice(s))}"></button><span class="sx-b">${CHECK}</span><span>${info ? `<button type="button" class="sx-i" onclick="kv.info('${s.id}')" aria-haspopup="dialog" aria-label="See an example: ${esc(s.name)}">${esc(s.name)}</button>` : esc(s.name)}</span><b>${money(svcPrice(s))}</b></div>`; };
   const pcard = p => { const v = sxVarOf(p.id), onV = !!v && S.pkg === v, on = S.pkg === p.id || onV, q = onV ? svc(v) : p, c = card(p.id, p.name, money(+q.price + sizeAdj(q)), sxLine(q, list), on, NL.badge[p.id], reg(q));
     return v ? `<div class="sx-w${on ? ' on' : ''}">${c}${on ? `<div class="sx-a${onV ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.sxVar('${p.id}')" aria-pressed="${onV}" aria-label="Agent Highlight, ${sxUpText(p.id)}"></button><span class="sx-b">${CHECK}</span><span><button type="button" class="sx-i" onclick="kv.info('${v}')" aria-haspopup="dialog" aria-label="See an example: Agent Highlight">Agent Highlight</button></span><b>${sxUpText(p.id)}</b></div>` : ''}</div>` : c; };
   return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
-      <div class="sx-g">${list.map(pcard).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
+      <div class="sx-g${isLand() ? '' : ' sh'}">${list.map(pcard).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services?', alc, '')}</div></section>
     ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;
 }
 kv.sxVar = id => { const v = sxVarOf(id); if (!v) return; S.pkg = S.pkg === v ? id : v; nlTidy(); cleanup(); render(); }; // the checkbox inside a package card

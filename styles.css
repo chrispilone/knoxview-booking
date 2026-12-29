@@ -1675,3 +1675,11 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 .rl-d i{display:block;font-style:normal;will-change:transform}
 .rl-d i::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0";white-space:pre;display:block}
 .rl-c::before{content:attr(data-c)}
+
+/* Short package lines (Dec 29): closed cards show one short line; the full description opens inside the picked card */
+.sx-g.sh{grid-auto-rows:auto}
+.sx-d{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .25s ease,visibility .25s}
+.sx-d>span{display:block;min-height:0;overflow:hidden}
+.sx-d>span>span{display:block;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45;color:#2f3e50}
+.sx-p.on .sx-d{grid-template-rows:1fr;visibility:visible}
+@media(prefers-reduced-motion:reduce){.sx-d{transition:none}}
