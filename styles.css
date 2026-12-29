@@ -1613,6 +1613,8 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 .sx-a>span,.sx-a>b{position:relative;pointer-events:none}
 .sx-i{pointer-events:auto;border:0;padding:9px 6px 9px 0;margin:-9px 0;background:none;font:inherit;color:inherit;text-align:left;text-decoration:underline;text-decoration-color:#9aa5b1;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sx-i:hover{text-decoration-color:#3e5064}
+.sx-ar{width:8px;height:8px;margin-left:5px;vertical-align:1px;fill:none;stroke:#7a8592;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sx-i:hover .sx-ar{stroke:#3e5064}
 .sxw{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center}
 .sxw-bg{position:absolute;inset:0;background:rgba(24,33,44,.55);opacity:0;transition:opacity .2s}
 .sxw.on .sxw-bg{opacity:1}
