@@ -764,7 +764,7 @@ addEventListener('keydown', e => { // Esc closes; Tab stays inside the window
   if (el.go && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); return el.go(e.key === 'ArrowRight' ? 1 : -1); }
   if (e.key === 'Tab') { const f = [...el.querySelectorAll('button,iframe')], a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
 });
-// ===== Package examples (Dec 29): tapping a package's name opens a swipeable gallery from EX, with what makes the package different first. Name and price only (Chris's choice).
+// ===== Package examples (Dec 29): tapping a package's name opens a swipeable gallery from EX, with what makes the package different first. Name, price and the card's description (Chris's choice).
 // Phones: swipe sideways, swipe down or X to close. Desktop: arrows, arrow keys, trackpad. Photos and the video load as they come near.
 const SX_SOON = new Set(['94746844-85a6-4d63-afbb-f53f4169a794']); // Luxury: "Example coming soon". Add it to EX and take it out of here once there is media
 const sxHasEx = id => !isLand() && (!!EX[id] || SX_SOON.has(id));
@@ -781,7 +781,7 @@ kv.pkgInfo = id => {
     <button type="button" class="sxw-x" onclick="kv.infoClose()" aria-label="Close">&times;</button>
     ${e ? `<div class="sxg${slides.some(x => x.includes('<iframe')) ? ' tall' : ''}"><div class="sxg-r">${slides.join('')}</div><button type="button" class="sxg-n prev" aria-label="Previous">&#8249;</button><button type="button" class="sxg-n next" aria-label="Next">&#8250;</button></div>
     <div class="sxg-d" aria-hidden="true">${slides.map(() => '<i></i>').join('')}</div>` : '<div class="sxg none">Example coming soon</div>'}
-    <div class="sxw-t"><div class="sxw-h"><h3 id="sxwT">${esc(p.name)}</h3><b>${money(+q.price + sizeAdj(q))}</b></div></div></div>`;
+    <div class="sxw-t"><div class="sxw-h"><h3 id="sxwT">${esc(p.name)}</h3><b>${money(+q.price + sizeAdj(q))}</b></div><p>${esc(sxLine(q, sxPkgs()))}</p></div></div>`; // same description as the card
   document.body.appendChild(el); document.body.classList.add('lb-open'); requestAnimationFrame(() => el.classList.add('on')); el.querySelector('.sxw-x').focus({ preventScroll: true });
   sheetDrag(el); if (!e) return;
   const strip = el.querySelector('.sxg-r'), all = [...strip.children], dots = [...el.querySelectorAll('.sxg-d i')], [prev, next] = el.querySelectorAll('.sxg-n'); let at = -1;

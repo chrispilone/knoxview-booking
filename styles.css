@@ -1713,3 +1713,4 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 @media(max-width:640px){.sxw.g .sxw-box,.sxw.g:has(.none) .sxw-box{width:100%}.sxg{height:auto;aspect-ratio:3/2}.sxg.tall{height:min(50vh,430px);aspect-ratio:auto}.sxg.none{height:200px;aspect-ratio:auto}.sxg-n{display:none}}
 .sx-p.x .sx-i{padding-right:0}
 @media(max-width:480px){.sx-p.x .sx-t{gap:8px}.sx-p.x .sx-n{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}.sx-p.x .sx-ar{margin-left:4px}.sx-n em{margin-left:0;padding:4px 7px;font-size:10.5px}.sx-n em svg{margin-right:3px}.sx-m s{margin-right:5px}}
+.sxw.g .sxw-t p{margin:5px 0 0;font-size:14.5px}
