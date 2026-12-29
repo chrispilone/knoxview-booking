@@ -1370,7 +1370,7 @@ function listingsAll() {
     if (b.status === 'scheduled') return ['Scheduled', 'y'];
     return ['Pending', 'y'];
   };
-  const out = (d.bookings || []).filter(b => !isBrandB(b)).map(b => ({
+  const out = (d.bookings || []).filter(b => !isBrandB(b) && !b.nomedia).map(b => ({ // nomedia: old imported orders with nothing to download
     // media title (set in HQ) names the listing; otherwise the address
     key: b.id, line1: (b.media_title || '').trim() || b.address + (b.unit ? ', ' + b.unit : ''),
     line2: [(b.media_title || '').trim() ? b.address + (b.unit ? ', ' + b.unit : '') : '', b.city, [b.state, b.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '),
