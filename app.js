@@ -66,33 +66,20 @@ const S = {
 const svc = id => S.services.find(s => s.id === id);
 const isLand = () => S.ptype === 'land';
 // Custom order page (built in HQ → Order Pages, assigned to this client): its own services and prices, same booking flow
-// Order pages assigned to the signed-in client (built in HQ → Order Pages). With 2+ forms (Default counts when
-// show_default) an "Order Form" dropdown at the top of the form switches between them; S.form = 'default' or a page id.
+// Dec 30, 2026: each order page assigned to the client is its own card under "What are you listing?", beside Listing Media and
+// Land Media (was an "Order Form" dropdown). S.form = the picked page's id, or 'default'. Default cards hide when show_default is off.
 const PAGES = () => S.config?.customPages || (S.config?.customPage ? [S.config.customPage] : []);
-const formOpts = () => { const ps = PAGES(); return [...(!ps.length || ps[0].show_default ? [{ id: 'default', title: 'Default' }] : []), ...ps]; };
-const multiForm = () => formOpts().length > 1;
-const PAGE = () => { const ps = PAGES(); if (!ps.length) return null; if (!multiForm()) return ps[0]; return ps.find(p => p.id === S.form) || null; };
+const showDefault = () => { const ps = PAGES(); return !ps.length || !!ps[0].show_default; };
+const PAGE = () => PAGES().find(p => p.id === S.form) || null;
 const isCustom = () => S.ptype === 'custom' && !!PAGE();
 function useServices() { S.services = isCustom() ? PAGE().services : (S.baseServices || S.services); }
 function clearPick() { S.pkg = null; S.items = new Set(); S.addr.sqftLabel = ''; S.adu = false; S.svcTab = 'pkg'; }
 function applyPage() { // after load / sign-in / sign-out
-  const opts = formOpts();
-  if (!opts.some(o => o.id === S.form)) { let saved = null; try { saved = localStorage.getItem('kv.form'); } catch (_) {} S.form = opts.some(o => o.id === saved) ? saved : opts[0].id; }
-  const pg = PAGE();
-  if (!pg && S.ptype === 'custom') { S.ptype = ''; clearPick(); }
-  if (multiForm() && pg && S.ptype !== 'custom') { S.ptype = 'custom'; clearPick(); }
-  if (pg && !pg.show_default && !S.ptype) S.ptype = 'custom';
-  if (pg && !pg.show_default && ['home', 'land', 'str'].includes(S.ptype)) { S.ptype = 'custom'; clearPick(); }
+  const ps = PAGES();
+  if (S.ptype === 'custom' ? !PAGE() : S.ptype && !showDefault()) { S.ptype = ''; clearPick(); } // the picked card is no longer offered
+  if (!S.ptype) { S.form = 'default'; if (ps.length === 1 && !showDefault()) { S.form = ps[0].id; S.ptype = 'custom'; } } // only one card: already picked
   useServices();
 }
-function setForm(id) {
-  if (id === S.form || !formOpts().some(o => o.id === id)) return;
-  S.form = id; try { localStorage.setItem('kv.form', id); } catch (_) {}
-  S.ptype = ''; clearPick(); resetSchedule(); applyPage(); render();
-}
-// "Order Form" dropdown, top of the order form (only for clients with 2+ forms)
-const vFormPick = () => multiForm() ? `<div class="of-pick"><label for="ofSel">Order Form</label>
-    <span class="of-sel"><select id="ofSel" onchange="kv.setForm(this.value)">${formOpts().map(o => `<option value="${esc(o.id)}"${o.id === S.form ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}</select></span></div>` : '';
 // Package versions (Dec 17): one card; a checkbox inside it switches to the other row. Each version is its own package row,
 // so the invoice shows one line at that version's price. To undo: empty this object and set the version row public=false.
 const PKG_VARS = {}; // Dec 23: off, replaced by the $75 Agent on Camera add-on (NL.adds). Was { '5d0329ed-225f-4ccf-aed9-8307780de1b4': { id: '5d0329ed-0600-4ccf-aed9-8307780de1b4', label: 'With Premium Reel' } }
@@ -126,7 +113,7 @@ const alcPhotoCount = () => { const z = tierNow(); return z?.kind === 'home' && 
 // (charged in full; the server gets extras:true). pkgCovers() is still the package's own list, for the "Also in your package" note.
 const pkgCovers = () => new Set(S.pkg ? svc(S.pkg)?.covers ?? [] : []);
 const rowsOn = () => ROWS && isNL() && !isLand(); // compact rows: services the package covers are "Included" and can't be added again
-const simpleOn = () => SIMPLE && !isCustom(); // custom client pages keep their own look
+const simpleOn = () => SIMPLE && !isV2(); // Dec 30: custom client pages use it too (layout "v2" keeps its own look)
 const covered = () => isNL() && !rowsOn() ? new Set() : pkgCovers();
 const inCart = () => { const c = new Set(S.items); if (S.pkg) c.add(S.pkg); return c; };
 const anyOf = (list, set) => (list || []).some(x => set.has(x));
@@ -193,9 +180,9 @@ window.kv = {
   calShift(n) { const first = calFirst(); S.calFrom = dAdd(S.calFrom || first, n); if (S.calFrom < first) S.calFrom = first; S.pickDate = null; render(); calEnsure(); },
   setPay(v) { S.payOpt = v; S.checkout = null; render(); },
   svcTab(t) { S.svcTab = t === 'alc' ? 'alc' : 'pkg'; render(); document.querySelector('.svc-tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
-  ptype(t) { if (S.ptype === t) return; S.ptype = t; S.nlTab = 'pkg'; useServices(); S.addr.sqftLabel = ''; S.pkg = null; S.items = new Set(); S.adu = false; S.svcTab = 'pkg'; if (t === 'land') S.addr.occupancy = ''; resetSchedule(); render(); setTimeout(() => document.getElementById('o-size')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); },
+  ptype(t, page) { if (S.ptype === t && (t !== 'custom' || S.form === page)) return; S.ptype = t; S.form = t === 'custom' ? page : 'default'; S.nlTab = 'pkg'; useServices(); S.addr.sqftLabel = ''; S.pkg = null; S.items = new Set(); S.adu = false; S.svcTab = 'pkg'; if (t === 'land') S.addr.occupancy = ''; resetSchedule(); render(); setTimeout(() => document.getElementById('o-size')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); },
   size(label) { S.addr.sqftLabel = label; resetSchedule(); render(); if (!inCart().size) setTimeout(() => document.getElementById('o-svc')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); },
-  setForm, lbPhoto, lbMedia, lbStep, lbClose, showTerms, upFiles, rmFile, startCheckout, confirmPay, submitOrder, cancelPay() { S.checkout = null; S.error = ''; render(); }, signIn, signUp, setMode, sendCode, verifyCode, loginBack, setMethod, fmtPhone, signOut, payBooking, ldSend, ldCheck, ltab, lsize, ldPricing, lpAddr, locc, closeModal() { $('modal').innerHTML = ''; },
+  lbPhoto, lbMedia, lbStep, lbClose, showTerms, upFiles, rmFile, startCheckout, confirmPay, submitOrder, cancelPay() { S.checkout = null; S.error = ''; render(); }, signIn, signUp, setMode, sendCode, verifyCode, loginBack, setMethod, fmtPhone, signOut, payBooking, ldSend, ldCheck, ltab, lsize, ldPricing, lpAddr, locc, closeModal() { $('modal').innerHTML = ''; },
 };
 
 function go(n) {
@@ -509,7 +496,7 @@ document.addEventListener('keydown', ev => { if (!LB.el) return; if (ev.key === 
 // Default order form, Listing Media and Land Media (custom pages and STR keep the layout below). To undo: make isNL() return false.
 // One compact card per package: photo collage (img/svc), name, price with the "reg." booked-separately price, size line,
 // inclusions. Picking a package opens its add-ons inside the card. Then one À La Carte Services card.
-const isNL = () => !isCustom() && (S.ptype === 'home' || isLand());
+const isNL = () => isCustom() ? SIMPLE && !isV2() : S.ptype === 'home' || isLand(); // Dec 30: a client's own page works like Listing Media, with its own services and prices
 const NL = {
   order: ['97876a6f-31bf-4b2e-b3c5-111d9dfc6ee5', '2af4fccb-2e5e-40e0-9413-5a5f2a711e9d', '5d0329ed-225f-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc', '94746844-85a6-4d63-afbb-f53f4169a794'], // Essentials, Zillow 3D, Social Media, Premium, Luxury (Dec 16)
   hide: ['94746844-85a6-4d63-afbb-f53f4169a794', '5d0329ed-0600-4ccf-aed9-8307780de1b4', '271ce816-0600-4ead-b063-d4ae920276bc'], // Dec 25: Social Media back (was hidden as a trial Dec 24, night). Dec 23: old Social Media (with Premium Reel) row hidden too. Dec 21: Base, Zillow 3D, Social Media, Premium; Luxury hidden. Was ['5d0329ed-225f-4ccf-aed9-8307780de1b4', '94746844-...'] — Dec 18 (later): Base, Pro (was Zillow 3D), Premium; Social Media, Luxury hidden. Earlier Dec 18 Zillow 3D was hidden too. Was [] — Dec 16 (later): Social Media package back (was hidden: '5d0329ed-225f-4ccf-aed9-8307780de1b4'). Luxury back on the default form (was hidden: '94746844-85a6-4d63-afbb-f53f4169a794')
@@ -679,11 +666,14 @@ NL.sxHide = NL.hide.filter(id => id !== '94746844-85a6-4d63-afbb-f53f4169a794');
 const SX_VAR = { '5d0329ed-225f-4ccf-aed9-8307780de1b4': '5d0329ed-0600-4ccf-aed9-8307780de1b4', '271ce816-6215-4ead-b063-d4ae920276bc': '271ce816-0600-4ead-b063-d4ae920276bc' }, sxVarOf = id => SX_VAR[id] && svc(SX_VAR[id]) ? SX_VAR[id] : null;
 const sxAlc = () => !isLand() && !S.pkg && (S.nlTab === 'alc' || S.items.size > 0); // "À La Carte" is the picked card
 const sxPkgs = () => { const at = id => { const i = NL.order.indexOf(id); return i < 0 ? 99 : i; }; return packages().filter(p => !NL.sxHide.includes(p.id)).sort((a, b) => at(a.id) - at(b.id) || a.sort_order - b.sort_order); };
+// Services made only for this client's page (not in the default catalog): always offered, after the usual ones
+const sxOwn = () => { if (!isCustom()) return []; const base = new Set((S.baseServices || []).map(x => x.id)); return S.services.filter(x => x.kind === 'addon' && !base.has(x.id)).sort((a, b) => a.sort_order - b.sort_order).map(x => x.id); };
+const SX_ALC = () => [NL.PHOTO, NL.DRONE, NL.ZIL, NL.LV, NL.AFR, NL.TWI, ...sxOwn()];
 function sxOffer() { // services listed in step 4 for the current choice, in order
   if (isLand()) return S.pkg ? NL.landAdds : [];
-  if (!S.pkg) return sxAlc() ? [NL.PHOTO, NL.DRONE, NL.ZIL, NL.LV, NL.AFR, NL.TWI] : [];
+  if (!S.pkg) return sxAlc() ? SX_ALC() : [];
   const reels = []; // Dec 27: no reel add-ons on any package; Social Media and Premium are the video options. Was [NL.SMR, NL.PAR] on Base and Zillow 3D.
-  return [...reels, ...NL.EXTRAS.filter(id => id !== NL.TWI), NL.TWI].filter(id => !pkgCovers().has(id)); // Twilight Photos last; nothing the package already includes (Luxury has the 3D Floor Plan)
+  return [...reels, ...NL.EXTRAS.filter(id => id !== NL.TWI), NL.TWI, ...sxOwn()].filter(id => !pkgCovers().has(id)); // Twilight Photos last; nothing the package already includes (Luxury has the 3D Floor Plan)
 }
 // "Everything in Base, plus a Zillow 3D Tour": built from the packages' own inclusions, so edits in HQ carry over
 // Dec 25 (late): short written descriptions, about the same length for every package. A package without one falls back to the built line.
@@ -829,7 +819,7 @@ function vSimple() {
   const pcard = p => { const v = sxVarOf(p.id), onV = !!v && S.pkg === v, on = S.pkg === p.id || onV, q = onV ? svc(v) : p, c = card(p.id, p.name, money(+q.price + sizeAdj(q)), sxLine(q, list), on, NL.badge[p.id], reg(q));
     return v ? `<div class="sx-w${on ? ' on' : ''}">${c}${on ? `<div class="sx-a${onV ? ' on' : ''}"><button type="button" class="sx-hit" onclick="kv.sxVar('${p.id}')" aria-pressed="${onV}" aria-label="Agent Highlight, ${sxUpText(p.id)}"></button><span class="sx-b">${CHECK}</span><span><button type="button" class="sx-i" onclick="kv.info('${v}')" aria-haspopup="dialog" aria-label="See an example: Agent Highlight">Agent Highlight${SX_ARROW}</button></span><b>${sxUpText(p.id)}</b></div>` : ''}</div>` : c; };
   return `<div class="nlr"><section class="sx-c">${oh('o-svc', 3, 'Choose your package')}
-      <div class="sx-g">${list.map(pcard).join('')}${isLand() ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
+      <div class="sx-g">${list.map(pcard).join('')}${isLand() || !SX_ALC().some(svc) ? '' : card('alc', 'Individual Services', 'Pick below', 'Only need one or two services? Pick them individually below.', alc, '')}</div></section>
     ${offer.length ? `<section class="sx-c">${oh('o-add', 4, alc ? 'Choose your services' : 'Add-ons <small>(optional)</small>')}<div class="sx-as">${offer.map(row).join('')}</div></section>` : ''}</div>`;
 }
 kv.sxVar = id => { const v = sxVarOf(id); if (!v) return; S.pkg = S.pkg === v ? id : v; nlTidy(); cleanup(); render(); }; // the checkbox inside a package card
@@ -2433,19 +2423,15 @@ function checkAll() { // before submitting: flag what's missing and jump to it
 const oh = (id, n, title, sub = '') => simpleOn() ? `<div class="o-h" id="${id}"><h2>${n}. ${title}</h2></div>` : `<div class="o-h" id="${id}"><span class="o-n">${n}</span><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
 function vOne() {
   const a = S.addr, st = S.config.settings, land = isLand(), opts = land ? landTiers() : homeTiers();
-  const pg = PAGE();
-  const tRow = (t, name, sub) => `<button class="tcard ${S.ptype === t ? 'sel' : ''}" onclick="kv.ptype('${t}')" aria-pressed="${S.ptype === t}">
-      <span class="tc-img">${t === 'custom' ? (pg.cover_url ? `<img src="${esc(pg.cover_url)}" alt="" decoding="async">` : `<span class="tc-ph">${esc(pg.title)}</span>`) : `<img src="/img/type-${t === 'home' ? 'listing' : t}.jpg?v=3" alt="" decoding="async">`}<span class="tick">${CHECK}</span></span>
-      <span class="tc-n">${name}</span></button>`;
+  const card = (on, pick, img, name) => `<button class="tcard ${on ? 'sel' : ''}" onclick="${pick}" aria-pressed="${on}">
+      <span class="tc-img">${img}<span class="tick">${CHECK}</span></span><span class="tc-n">${name}</span></button>`;
+  const tRow = (t, name) => card(S.ptype === t, `kv.ptype('${t}')`, `<img src="/img/type-${t === 'home' ? 'listing' : t}.jpg?v=3" alt="" decoding="async">`, name);
+  // the client's own order pages (HQ → Order Pages), one card each. A company logo is shown whole; a photo fills the card.
+  const pRow = p => card(isCustom() && S.form === p.id, `kv.ptype('custom','${esc(p.id)}')`, p.cover_url ? `<img${/\/company-logos\//.test(p.cover_url) ? ' class="logo"' : ''} src="${esc(p.cover_url)}" alt="" decoding="async">` : '<span class="tc-ph"></span>', esc(p.title));
   const type = `<section class="o-sec">${oh('o-type', 1, simpleOn() ? 'What are you listing?' : 'Choose your media')}
-    ${!pg || (pg.show_default && !multiForm()) ? `<div class="tcards">${tRow('home', 'Listing Media', '') + tRow('land', 'Land Media', '')}</div>` : ''}
-    ${pg ? `<div class="mine${pg.show_default && !multiForm() ? '' : ' only'}">${pg.show_default && !multiForm() ? '<p class="mine-k"><span>Made for you</span></p>' : ''}
-      <button class="mcard ${S.ptype === 'custom' ? 'sel' : ''}" onclick="kv.ptype('custom')" aria-pressed="${S.ptype === 'custom'}">
-        <span class="mc-img">${pg.cover_url ? `<img src="${esc(pg.cover_url)}" alt="" decoding="async">` : `<span class="tc-ph">${esc(pg.title)}</span>`}</span>
-        <span class="mc-t"><b>${esc(pg.title)}</b>${pg.welcome ? `<span class="mc-w">${esc(pg.welcome)}</span>` : ''}<span class="mc-go">${S.ptype === 'custom' ? 'Selected' : 'View your packages'} <i aria-hidden="true">→</i></span></span>
-        <span class="tick">${CHECK}</span></button></div>` : ''}
+    <div class="tcards">${showDefault() ? tRow('home', 'Listing Media') + tRow('land', 'Land Media') : ''}${PAGES().map(pRow).join('')}</div>
     ${S.ptype === 'str' ? `<div class="soon"><b>Short-term rental media is coming soon.</b> Text us at <a href="${SMS_LINK}">865-855-5669</a> and we'll set up your shoot.</div>` : ''}</section>`;
-  if (S.ptype === 'str') return vFormPick() + type;
+  if (S.ptype === 'str') return type;
   const haveSvc = inCart().size > 0, aOk = addrOk();
   const sx = simpleOn();
   const size = !S.ptype ? '' : `<section class="o-sec">${oh('o-size', 2, sx ? 'About the property' : land ? 'Land size' : 'Home size', land ? 'Total acreage' : 'Select a square footage range.')}
@@ -2473,7 +2459,7 @@ function vOne() {
     </div></div></section>` : '';
   const time = a.sqftLabel && haveSvc && aOk ? `<section class="o-sec">${oh('o-time', nA + 1, 'Pick a time')}${vSchedule(true)}</section>` : '';
   const you = a.sqftLabel && haveSvc && aOk && S.start ? `<section class="o-sec" id="o-you">${vReview(true)}</section>` : '';
-  return vFormPick() + type + size + svcs + addons + addr + time + you + (S.error && !S.start ? `<div class="msg err">${esc(S.error)}</div>` : '');
+  return type + size + svcs + addons + addr + time + you + (S.error && !S.start ? `<div class="msg err">${esc(S.error)}</div>` : '');
 }
 // Where the Extras step scrolls to: the Add-Ons list, or Individual Services when no package is picked. None on land forms.
 const extrasEl = () => { const v = $('view'); return v.querySelector('.nr-xs .nr-k, .bx-xs .bx-k, #o-add') || v.querySelector('.nr-add') || v.querySelector('.nr-k, .nr-dd'); };

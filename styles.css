@@ -1209,12 +1209,6 @@ button.dlx-btn{font:600 14px/1 var(--bf)}
 @media (prefers-reduced-motion:reduce){.sh-modal{animation:none}}
 .o-sec .sec.v2-sec{margin-top:28px;padding-top:22px;border-top:1px solid var(--line,#e3e8ef)}
 /* "Order Form" dropdown at the top of the order form (clients with 2+ order forms) */
-.of-pick{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 14px}
-.of-pick label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--slate)}
-.of-sel{position:relative;display:inline-block}
-.of-sel select{appearance:none;-webkit-appearance:none;font:inherit;font-size:14px;font-weight:600;color:var(--primary);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 32px 7px 12px;cursor:pointer;max-width:62vw;text-overflow:ellipsis}
-.of-sel select:focus{outline:2px solid var(--accent);outline-offset:1px}
-.of-sel::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--slate);border-bottom:1.5px solid var(--slate);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 /* Package add-on drop-down: opens under the picked package (Base) */
 .pkg-add{grid-column:1/-1;margin:-2px 0 6px;padding:10px 0 2px;animation:exIn .28s ease-out}
 .pkg-add .row{padding:12px 16px}
@@ -1714,3 +1708,6 @@ body.sx .bar .btn{background:#fff;color:#3e5064}
 .sx-p.x .sx-i{padding-right:0}
 @media(max-width:480px){.sx-p.x .sx-t{gap:8px}.sx-p.x .sx-n{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}.sx-p.x .sx-ar{margin-left:4px}.sx-n em{margin-left:0;padding:4px 7px;font-size:10.5px}.sx-n em svg{margin-right:3px}.sx-m s{margin-right:5px}}
 .sxw.g .sxw-t p{margin:5px 0 0;font-size:14.5px}
+
+/* Client's own card under "What are you listing?" (Dec 30): logos are shown whole */
+.tcard .tc-img img.logo{object-fit:contain;padding:8px;background:#fff}
